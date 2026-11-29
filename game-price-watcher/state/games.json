@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28T19:47:57.568Z",
+  "updated": "2026-11-29T19:52:42.206Z",
   "games": [
     {
       "team": "Broncos",
@@ -67,17 +67,6 @@
     {
       "team": "Avs",
       "venue": "Ball Arena",
-      "opponent": "San Jose Sharks",
-      "date": "2026-11-28",
-      "time": "19:00",
-      "gametimeId": "6a5965fcd2eefd87bd3d7e79",
-      "gametime": "https://gametime.co/nhl-hockey/sharks-at-avalanche-tickets/11-28-2026-denver-co-ball-arena/events/6a5965fcd2eefd87bd3d7e79",
-      "name": "San Jose Sharks at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-san-jose-sharks-tickets-ball-arena-11-28-26-7pm/8139144/"
-    },
-    {
-      "team": "Avs",
-      "venue": "Ball Arena",
       "opponent": "Washington Capitals",
       "date": "2026-12-12",
       "time": "19:00",
@@ -138,7 +127,8 @@
       "time": "19:00",
       "gametimeId": "6a5965fcd2eefd87bd3d7e7a",
       "gametime": "https://gametime.co/nhl-hockey/blues-at-avalanche-tickets/12-29-2026-denver-co-ball-arena/events/6a5965fcd2eefd87bd3d7e7a",
-      "name": "St. Louis Blues at Colorado Avalanche"
+      "name": "St. Louis Blues at Colorado Avalanche",
+      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-st-louis-blues-tickets-ball-arena-12-29-26-7pm/8139241/"
     },
     {
       "team": "Avs",
