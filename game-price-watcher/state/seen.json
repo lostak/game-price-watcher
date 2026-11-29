@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-11-29T18:30:47.212Z",
+      "at": "2026-11-29T18:35:53.760Z",
       "all": {
         "price": 296,
         "section": "315",
@@ -208,9 +208,10 @@
   "2026-12-06 Broncos vs Miami Dolphins": {
     "all": {
       "first": 213,
-      "low": 202,
-      "lowDate": "2026-11-28",
-      "alerted": null
+      "low": 198,
+      "lowDate": "2026-11-29",
+      "alerted": 198,
+      "sent": 198
     },
     "lower": {
       "first": 359,
@@ -219,9 +220,9 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-11-29T18:30:47.212Z",
+      "at": "2026-11-29T18:35:53.760Z",
       "all": {
-        "price": 213,
+        "price": 198,
         "section": "522",
         "row": "24",
         "site": "gametime",
@@ -254,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-11-29T18:30:47.212Z",
+      "at": "2026-11-29T18:35:53.760Z",
       "all": {
         "price": 108,
         "section": "318",
