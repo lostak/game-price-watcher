@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-11-29T04:56:27.562Z",
+      "at": "2026-11-29T12:01:33.458Z",
       "all": {
         "price": 296,
         "section": "315",
@@ -138,9 +138,9 @@
         "url": "https://gametime.co/nfl-football/giants-at-seahawks-tickets/12-13-2026-seattle-wa-lumen-field/events/695daa77eb182fc341c99fc2"
       },
       "lower": {
-        "price": 374,
-        "section": "149",
-        "row": "NN",
+        "price": 432,
+        "section": "147",
+        "row": "FF",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/giants-at-seahawks-tickets/12-13-2026-seattle-wa-lumen-field/events/695daa77eb182fc341c99fc2"
       }
@@ -219,7 +219,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-11-29T04:56:27.562Z",
+      "at": "2026-11-29T12:01:33.458Z",
       "all": {
         "price": 213,
         "section": "522",
@@ -254,7 +254,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-11-29T04:56:27.562Z",
+      "at": "2026-11-29T12:01:33.458Z",
       "all": {
         "price": 108,
         "section": "318",
