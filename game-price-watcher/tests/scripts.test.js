@@ -201,3 +201,18 @@ test('your stake: parsed, and a pending placed pick rides at your size', () => {
   const l = '2026-11-25 | Sharks ML @ Ducks (NHL) | +124 | DraftKings | Low | 1u ($2.50, returns $5.60) | 8:00 PM MT | placed: yes (your stake $5.00) | close: pending | result: pending';
   assert.strictEqual(bank.compute(l, []).placed.pending, 5);
 });
+
+test('NFL parlay with indented legs (Nov 29: "  - leg" / "    • reason" read as 1 leg with 39 reasons, no upset)', () => {
+  const S29 = F('nov29-nfl-slate.txt');
+  const p = nfl.parse(S29);
+  assert.strictEqual(p.legs.length, 10);
+  assert.ok(p.legs.every(l => l.reasons.length === 3));
+  assert.deepStrictEqual(p.legs.filter(l => l.upset).map(l => l.text), ['49ers ML +104 vs Seahawks']);
+  assert.strictEqual(p.legs[9].time, '6:20 PM');
+  const msgs = nfl.messages(p, '2026-11-29', 'Sun Nov 29');
+  assert.deepStrictEqual(checkNfl(msgs, S29), []);
+  // a 1-leg post (what went out with the old parser) is caught against the fixed parse
+  assert.match(checkNfl([msgs[0].split('\n\n').slice(0, 2).join('\n\n')], S29).join(), /shows 1 NFL legs but the slate has 10/);
+  // the header's leg count guards against any future parse/format drift
+  assert.match(checkNfl(msgs, S29.replace('10 legs', '11 legs')).join(), /header says 11 legs but 10/);
+});

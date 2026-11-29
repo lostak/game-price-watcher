@@ -29,6 +29,7 @@ function checkLineup(msg, slateDesc) {
 function checkNfl(msgs, slateDesc) {
   const p = nflParse(slateDesc), out = [];
   if (!p) return new Date().getDay() === 0 ? ['no NFL Sunday moneyline parlay in today\'s slate'] : [];
+  if (p.head.legs && +p.head.legs !== p.legs.length) out.push(`the NFL parlay header says ${p.head.legs} legs but ${p.legs.length} were read from the slate (parse or slate format problem)`);
   if (!p.legs.some(l => l.upset)) out.push('the NFL Sunday parlay has no upset leg (at least one is required)');
   for (const l of p.legs) if (l.reasons.length !== 3) out.push(`NFL parlay leg "${l.text}" has ${l.reasons.length} reasons instead of 3`);
   const text = msgs.join('\n');

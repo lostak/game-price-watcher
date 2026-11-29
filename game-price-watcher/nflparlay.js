@@ -27,14 +27,18 @@ function parse(desc) {
   const headTxt = lines[i].replace(/^\s*NFL SUNDAY (ML |MONEYLINE )?PARLAY\s*:\s*/i, ''), parts = headTxt.split(/\s+[–—]\s+/);
   const head = { legs: (headTxt.match(/(\d+)\s*legs?/i) || [])[1] || '', price: (headTxt.match(/([+-]\d{3,6})\b/) || [])[1] || '',
     units: (headTxt.match(/(\d+(?:\.\d+)?)u\b/) || [])[1] || '', odds: (parts.find(p => /hits|1 in/i.test(p)) || '').replace(/^hits\s*/i, '').trim() };
-  const legs = [];
+  // Legs are "-"/"*" bullets at the first leg's indent; reasons are "•"/"·" bullets or any bullet indented deeper.
+  // Nov 29: the slate indented the legs ("  - Bengals ML …", reasons at 4 spaces), and the old rule (any bullet with
+  // 2+ leading spaces is a reason) turned legs 2–10 into reasons of leg 1 – #general got a 1-leg parlay, no upset.
+  const legs = []; let legIndent = null;
   for (i = i + 1; i < lines.length; i++) {
-    const raw = lines[i], l = raw.trim();
+    const raw = lines[i], l = raw.trim(), indent = raw.match(/^\s*/)[0].replace(/\t/g, '  ').length;
     if (!l) { if (legs.length) break; continue; }
-    const sub = raw.match(/^\s{2,}[•·*\-–]\s+(.*)$/) || (legs.length && l.match(/^[•·]\s+(.*)$/));
-    if (sub && legs.length) { legs[legs.length - 1].reasons.push(sub[1].trim()); continue; }
+    const bullet = l.match(/^([•·*\-–])\s+(.*)$/);
+    if (bullet && legs.length && (/[•·]/.test(bullet[1]) || indent > legIndent)) { legs[legs.length - 1].reasons.push(bullet[2].trim()); continue; }
     const leg = l.match(/^[-*]\s+(.*)$/);
-    if (!leg) break;
+    if (!leg || (legs.length && indent !== legIndent)) break;
+    if (legIndent === null) legIndent = indent;
     let t = leg[1].trim(); const upset = /^UPSET\s*[:–-]\s*/i.test(t) || /\(upset\)/i.test(t); t = t.replace(/^UPSET\s*[:–-]\s*/i, '').replace(/\s*\(upset\)/i, '');
     const tm = t.match(/\b(\d{1,2}:\d{2}\s*[AP]M)(\s*MT)?\b/i);
     t = t.replace(/\s+[–—]\s+\d{1,2}:\d{2}\s*[AP]M(\s*MT)?\s*$/i, '').replace(/\s*\(\d{1,2}:\d{2}\s*[AP]M(\s*MT)?\)\s*$/i, '');
