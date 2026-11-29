@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-11-29T01:51:49.788Z",
+      "at": "2026-11-29T01:57:00.671Z",
       "all": {
         "price": 296,
         "section": "315",
@@ -200,11 +200,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-11-29T01:51:49.788Z",
+      "at": "2026-11-29T01:57:00.671Z",
       "all": {
-        "price": 111,
-        "section": "358",
-        "row": "12",
+        "price": 97,
+        "section": "356",
+        "row": "10",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/sharks-at-avalanche-tickets/11-28-2026-denver-co-ball-arena/events/6a5965fcd2eefd87bd3d7e79"
       },
@@ -225,7 +225,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-11-29T01:51:49.788Z",
+      "at": "2026-11-29T01:57:00.671Z",
       "all": {
         "price": 206,
         "section": "529",
@@ -260,7 +260,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-11-29T01:51:49.788Z",
+      "at": "2026-11-29T01:57:00.671Z",
       "all": {
         "price": 108,
         "section": "318",
