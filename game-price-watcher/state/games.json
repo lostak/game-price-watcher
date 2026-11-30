@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29T19:52:42.206Z",
+  "updated": "2026-11-30T19:54:33.016Z",
   "games": [
     {
       "team": "Broncos",
@@ -408,7 +408,8 @@
       "time": "18:00",
       "gametimeId": "6a7e5e9f537767111e527ad9",
       "gametime": "https://gametime.co/nba-basketball/pacers-at-nuggets-tickets/12-27-2026-denver-co-ball-arena/events/6a7e5e9f537767111e527ad9",
-      "name": "Indiana Pacers at Denver Nuggets"
+      "name": "Indiana Pacers at Denver Nuggets",
+      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-indiana-pacers-tickets-ball-arena-12-27-26-6pm/8205415/"
     },
     {
       "team": "Nuggets",
