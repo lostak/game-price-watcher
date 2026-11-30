@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T03:25:53.850Z",
+ "at": "2026-11-30T04:27:37.490Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -39,7 +39,7 @@
   }
  },
  "notes": [
-  "Broncos tickpick: HTTP 200, 4 game links, 1/1 matched",
+  "Broncos tickpick: HTTP 403, 4 game links, 1/1 matched",
   "Broncos seatgeek: HTTP 200, 6 game links, 1/1 matched",
   "Broncos vivid: HTTP 200, 9 game links, 1/1 matched",
   "Avs tickpick: HTTP 200, 13 game links, 1/1 matched",
