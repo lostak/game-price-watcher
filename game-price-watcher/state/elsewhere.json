@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T04:27:37.490Z",
+ "at": "2026-11-30T12:04:12.164Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -13,9 +13,9 @@
     "seatgeek": "https://seatgeek.com/denver-broncos-tickets/12-6-2026-denver-colorado-empower-field-at-mile-high/nfl/18014242",
     "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684"
    },
-   "tickpick": 125,
-   "seatgeek": 192,
-   "vivid": 128
+   "tickpick": 127,
+   "seatgeek": 187,
+   "vivid": 130
   },
   "2026-12-12 Avs vs Washington Capitals": {
    "urls": {
@@ -23,9 +23,19 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-12-2026-denver-colorado-ball-arena/nhl/18377048",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
-   "tickpick": 100,
-   "seatgeek": 113,
-   "vivid": 104
+   "tickpick": 108,
+   "seatgeek": 114,
+   "vivid": 107
+  },
+  "2026-12-14 Avs vs Utah Mammoth": {
+   "urls": {
+    "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-utah-mammoth-tickets-ball-arena-12-14-26-7pm/8139157/",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-14-2026-denver-colorado-ball-arena/nhl/18377049",
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
+   },
+   "tickpick": 59,
+   "seatgeek": 69,
+   "vivid": 59
   },
   "2026-12-13 Seahawks vs New York Giants": {
    "urls": {
@@ -35,18 +45,18 @@
    },
    "tickpick": 265,
    "seatgeek": 297,
-   "vivid": 277
+   "vivid": 275
   }
  },
  "notes": [
-  "Broncos tickpick: HTTP 403, 4 game links, 1/1 matched",
+  "Broncos tickpick: HTTP 200, 4 game links, 1/1 matched",
   "Broncos seatgeek: HTTP 200, 6 game links, 1/1 matched",
   "Broncos vivid: HTTP 200, 9 game links, 1/1 matched",
-  "Avs tickpick: HTTP 200, 13 game links, 1/1 matched",
-  "Avs seatgeek: HTTP 200, 25 game links, 1/1 matched",
-  "Avs vivid: HTTP 200, 28 game links, 1/1 matched",
+  "Avs tickpick: HTTP 200, 12 game links, 2/2 matched",
+  "Avs seatgeek: HTTP 200, 25 game links, 2/2 matched",
+  "Avs vivid: HTTP 200, 28 game links, 2/2 matched",
   "Seahawks tickpick: HTTP 200, 5 game links, 1/1 matched",
   "Seahawks seatgeek: HTTP 200, 6 game links, 1/1 matched",
-  "Seahawks vivid: HTTP 200, 8 game links, 1/1 matched"
+  "Seahawks vivid: HTTP 200, 7 game links, 1/1 matched"
  ]
 }
