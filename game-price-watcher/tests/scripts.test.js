@@ -154,6 +154,26 @@ test('ticket commands: any stop wording stops (and mutes automatic games), never
   } finally { fs.writeFileSync(W, orig); }
 });
 
+test('ticket commands: "target" changes or clears a watched game\'s target, keeping the other tier', () => {
+  const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+  const dir = path.join(__dirname, '..'), W = path.join(dir, 'wants.json'), orig = fs.readFileSync(W, 'utf8');
+  const run = text => { const r = spawnSync('node', ['commands.js', '--text', text], { cwd: dir, env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: '' } });
+    assert.ok([0, 3].includes(r.status), String(r.stderr)); return { out: String(r.stdout), c: JSON.parse(fs.readFileSync(W, 'utf8')) }; };
+  const tg = (c, team) => c.games.find(g => g.team === team).target;
+  const x = new Date(Date.now() + 20 * 864e5), d = x.toLocaleDateString('en-CA', { timeZone: 'America/Denver' }), md = +d.slice(5, 7) + '/' + +d.slice(8);
+  const reset = () => { const c = JSON.parse(orig); c.games = [{ team: 'Seahawks', opponent: 'New York Giants', date: d, target: { all: 200 } }, { team: 'Broncos', opponent: 'Las Vegas Raiders', date: '2099-11-22' }]; c.muted = []; fs.writeFileSync(W, JSON.stringify(c)); };
+  try {
+    reset(); assert.deepStrictEqual(tg(run('target Seahawks 150').c, 'Seahawks'), { all: 150 });
+    assert.deepStrictEqual(tg(run('change the seahawks target to lower 300').c, 'Seahawks'), { all: 150, lower: 300 });
+    assert.deepStrictEqual(tg(run(`Seahawks ${md} target $120`).c, 'Seahawks'), { all: 120, lower: 300 });
+    assert.deepStrictEqual(tg(run('price target broncos 90 lower 180').c, 'Broncos'), { all: 90, lower: 180 });
+    assert.deepStrictEqual(tg(run('clear lower target broncos').c, 'Broncos'), { all: 90 });
+    assert.strictEqual(tg(run('remove target broncos').c, 'Broncos'), undefined);
+    const r = run('target Broncos'); assert.match(r.out, /What price/); assert.strictEqual(r.c.games.length, 2);
+    assert.deepStrictEqual(tg(run('watch Seahawks ' + md).c, 'Seahawks'), { all: 120, lower: 300 }, 're-watching keeps the target');
+  } finally { fs.writeFileSync(W, orig); }
+});
+
 test('DM commands: flexible "done" / "placed" wording, but ordinary chat stays a note', () => {
   const F = require('../forward');
   for (const t of ['ok done', 'I did it', 'yep, finished', 'done', '✅', 'all done'])

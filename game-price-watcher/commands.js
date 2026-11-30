@@ -11,7 +11,9 @@
 //   stop Nuggets Nov 20 / stop Nuggets / stop all            → drop his watches AND mute the automatic ones (MUTE: lines)
 //     (any wording: "watch stop nuggets", "cancel the avs", "no more broncos", "mute everything", "stop watching")
 //   resume Nuggets / resume all                              → automatic watching back on
-//   watch list  (or list)                                    → every game being watched, with the latest prices and targets
+//   target Broncos 150 / target Seahawks Dec 13 lower 300 / change the Nuggets target to 90 / clear target Broncos
+//                                                            → change (or clear) the price target on a watched game
+//   watch list  (or list)                                   → every game being watched, with the latest prices and targets
 //   report                                                   → post the price report now
 //   price graph Nuggets vs Suns  (or graph Lakers, graph all)  → price-history sparklines for any tracked game
 // Exit code 3 = wants.json changed (the workflow commits and wakes the watcher); 4 = run a report now.
@@ -126,7 +128,7 @@ const money = n => '$' + Math.round(n);
       await reply(`📈 ${pick.length === 1 ? 'Graph' : pick.length + ' graphs'} coming up in a few minutes${pick.length > 10 ? ' (first 10)' : ''}.`);
       graphs = true; continue;
     }
-    if (/^(watch ?list|watching|list|status|what.*watch|prices?)\b/.test(t)) {
+    if (/^(watch ?list|watching|list|status|what.*watch|prices?)\b/.test(t) && !/\btargets?\b/.test(t)) {
       const mine = cfg.games.filter(g => g.date >= today()).sort((a, b) => a.date.localeCompare(b.date));
       const auto = sched.filter(g => g.date <= addDays(today(), 14) && !mine.some(m => m.team === g.team && m.date === g.date)).sort((a, b) => a.date.localeCompare(b.date));
       const lines = ['🎟️ **Watch list** (4 tickets together)'];
@@ -142,6 +144,29 @@ const money = n => '$' + Math.round(n);
     if (first && first.teams.length > 1) { await reply(`Which ${first.alias}? ${first.teams.map(x => x.full + ' (' + x.league.toUpperCase() + ')').join(' or ')} – say "${first.teams[0].league.toUpperCase()} ${first.alias}" or the city.`); continue; }
     const teamObj = first && first.teams[0], oppObj = second && second.teams.length === 1 ? second.teams[0] : null;
     const team = teamObj && teamObj.label, date = parseDate(text), opp = oppObj ? oppObj.full : parseOpponent(text), targets = parseTargets(text);
+    if (/\btargets?\b/.test(t) && !/^watch\b/.test(t)) {   // "target Broncos 150", "change the Seahawks target to 200 lower 350", "clear lower target Nuggets"
+      const clear = /\b(clear|remove|delete|drop|no|without)\b/.test(t);
+      const nums = t.replace(/\b(76|49)ers\b/g, '').replace(/\b(today|tomorrow|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?)\b/g, '');
+      const lowM = nums.match(/\blower(?: bowl)?(?: target)?\s*(?:under|below|<|at|to|=|:|of|is)?\s*\$?(\d+)/), lowAmt = lowM && +lowM[1];
+      const allM = nums.replace(lowM ? lowM[0] : '\u0000', '').match(/\$?(\d+)(?!.*\d)/), allAmt = allM && +allM[1];
+      const mine = cfg.games.filter(g => g.date >= today()), autoG = sched.filter(g => g.date <= addDays(today(), 14));
+      const match = g => (!team || Mutes.sameTeam(g.team, team)) && (!date || g.date === date) && (!opp || sameOpp(g.opponent, opp));
+      const byDate = (a, b) => a.date.localeCompare(b.date);
+      let g = !team && !date && !opp ? (mine.length === 1 ? mine[0] : null) : (mine.filter(match).sort(byDate)[0] || autoG.filter(match).sort(byDate)[0]);
+      if (!g) { await reply(!team && !date && !opp ? `Which game? Like "target Broncos 150" or "target Nuggets Dec 5 lower 120". "watch list" shows what's watched.` : `Not watching a ${team || ''} game${opp ? ' vs ' + opp : ''}${date ? ' on ' + nice(date) : ''}. Start one with "watch ${team || 'Nuggets'}${date ? ' ' + nice(date).split(', ')[1] : ''} under 100".`); continue; }
+      const entry = cfg.games.find(x => x.team === g.team && x.date === g.date) || { team: g.team, opponent: g.opponent, date: g.date };
+      const tgt = { ...(entry.target || {}) };
+      if (clear) { const which = /\blower\b/.test(t) ? ['lower'] : /\b(anywhere|all seats|cheapest)\b/.test(t) ? ['all'] : ['all', 'lower']; which.forEach(k => delete tgt[k]); }
+      else {
+        if (!lowAmt && !allAmt) { await reply(`What price? Like "target ${g.team} ${nice(g.date).split(', ')[1]} 150" (anywhere) or "... lower 300" (lower bowl), per ticket.`); continue; }
+        if (lowAmt) tgt.lower = lowAmt; if (allAmt) tgt.all = allAmt;
+      }
+      if (Object.keys(tgt).length) entry.target = tgt; else delete entry.target;
+      if (!cfg.games.includes(entry)) cfg.games.push(entry);
+      cfg.games.sort(byDate); changed = true;
+      await reply(`Target ${clear ? 'cleared' : 'updated'}: ${describe(entry)}${entry.target ? '' : ' (no target – posts on big drops only)'}.`);
+      continue;
+    }
     if (/^(resume|unmute|restart|start again|turn on)\b/.test(t)) {
       const all = /\ball\b|everything|^(resume|unmute)$/.test(t) && !team;
       if (!all && !team) { await reply('Resume which? "resume Nuggets" or "resume all".'); continue; }
@@ -177,7 +202,8 @@ const money = n => '$' + Math.round(n);
       || (oppObj && await findGame(oppObj, { date, opp: teamObj, today: today() }).then(g => g && { ...g, team, opponent: oppObj.full }).catch(() => null));
     if (!game && date) game = { team, opponent: opp || 'TBD', date };
     if (!game) { await reply(`Couldn't find a ${teamObj.full} game${opp ? ' vs ' + opp : ''} on Gametime yet. Add the date: "watch ${team} vs ${opp || 'Suns'} Nov 20".`); continue; }
-    const entry = { team: game.team, opponent: game.opponent, date: game.date }; if (targets) entry.target = targets;
+    const prev = cfg.games.find(g => g.team === game.team && g.date === game.date);   // re-watching keeps the other target
+    const entry = { team: game.team, opponent: game.opponent, date: game.date }; if (targets || (prev && prev.target)) entry.target = { ...(prev && prev.target), ...targets };
     cfg.muted = Mutes.remove(cfg.muted, { team: game.team, date: game.date });   // asking for a game un-mutes it (an "all" mute stays; his own watch is never muted)
     cfg.games = cfg.games.filter(g => !(g.team === entry.team && g.date === entry.date));
     cfg.games.push(entry); cfg.games.sort((a, b) => a.date.localeCompare(b.date));
