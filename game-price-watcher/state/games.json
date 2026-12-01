@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30T19:54:33.016Z",
+  "updated": "2026-12-01T19:58:35.682Z",
   "games": [
     {
       "team": "Broncos",
@@ -366,17 +366,10 @@
       "opponent": "Sacramento Kings",
       "date": "2026-12-06",
       "time": "19:00",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-sacramento-kings-tickets-ball-arena-12-6-26-7pm/8204991/"
-    },
-    {
-      "team": "Nuggets",
-      "venue": "Ball Arena",
-      "opponent": "TBD",
-      "date": "2026-12-07",
-      "time": "00:00",
       "gametimeId": "6a7e5e91956e3e03b478402c",
-      "gametime": "https://gametime.co/nba-basketball/tbd-at-nuggets-tickets/12-7-2026-denver-co-ball-arena/events/6a7e5e91956e3e03b478402c",
-      "name": "TBD at Denver Nuggets (Date TBD) (If Necessary)"
+      "gametime": "https://gametime.co/nba-basketball/kings-at-nuggets-tickets/12-6-2026-denver-co-ball-arena/events/6a7e5e91956e3e03b478402c",
+      "name": "Sacramento Kings at Denver Nuggets",
+      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-sacramento-kings-tickets-ball-arena-12-6-26-7pm/8204991/"
     },
     {
       "team": "Nuggets",
@@ -416,10 +409,11 @@
       "venue": "Ball Arena",
       "opponent": "Minnesota Timberwolves",
       "date": "2026-12-28",
-      "time": "20:30",
+      "time": "20:00",
       "gametimeId": "6a7e5e9f9b9a023a1d5e8e90",
       "gametime": "https://gametime.co/nba-basketball/timberwolves-at-nuggets-tickets/12-28-2026-denver-co-ball-arena/events/6a7e5e9f9b9a023a1d5e8e90",
-      "name": "Minnesota Timberwolves at Denver Nuggets"
+      "name": "Minnesota Timberwolves at Denver Nuggets",
+      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-minnesota-timberwolves-tickets-ball-arena-12-28-26-8pm/8205418/"
     },
     {
       "team": "Nuggets",
