@@ -1,5 +1,5 @@
 {
- "at": "2026-12-02T16:14:40.244Z",
+ "at": "2026-12-02T17:17:12.066Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -14,8 +14,8 @@
     "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684"
    },
    "tickpick": 97,
-   "seatgeek": 105,
-   "vivid": 95
+   "seatgeek": 102,
+   "vivid": 98
   },
   "2026-12-12 Avs vs Washington Capitals": {
    "urls": {
@@ -24,7 +24,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
    "tickpick": 108,
-   "seatgeek": 120,
+   "seatgeek": 119,
    "vivid": 107
   },
   "2026-12-14 Avs vs Utah Mammoth": {
@@ -34,7 +34,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
    },
    "tickpick": 70,
-   "seatgeek": 78,
+   "seatgeek": 77,
    "vivid": 70
   },
   "2026-12-16 Avs vs New York Islanders": {
@@ -55,7 +55,7 @@
    },
    "tickpick": 273,
    "seatgeek": 295,
-   "vivid": 265
+   "vivid": 262
   }
  },
  "notes": [
