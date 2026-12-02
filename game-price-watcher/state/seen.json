@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-02T21:16:55.468Z",
+      "at": "2026-12-02T21:22:12.411Z",
       "all": {
         "price": 244,
         "section": "302",
@@ -220,7 +220,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-02T21:16:55.468Z",
+      "at": "2026-12-02T21:22:12.411Z",
       "all": {
         "price": 107,
         "section": "533",
@@ -229,7 +229,7 @@
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
       "lower": {
-        "price": 211,
+        "price": 209,
         "section": "110",
         "row": "34",
         "site": "gametime",
@@ -255,11 +255,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-02T21:16:55.468Z",
+      "at": "2026-12-02T21:22:12.411Z",
       "all": {
-        "price": 114,
-        "section": "364",
-        "row": "8",
+        "price": 108,
+        "section": "332",
+        "row": "9",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/capitals-at-avalanche-tickets/12-12-2026-denver-co-ball-arena/events/6a5965fcbe0211fffb590c29"
       },
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-02T21:16:55.468Z",
+      "at": "2026-12-02T21:22:12.411Z",
       "all": {
         "price": 73,
         "section": "318",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-02T21:16:55.468Z",
+      "at": "2026-12-02T21:22:12.411Z",
       "all": {
         "price": 45,
         "section": "360",
