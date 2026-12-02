@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-02T18:42:00.948Z",
+      "at": "2026-12-02T18:47:31.048Z",
       "all": {
         "price": 271,
         "section": "303",
@@ -211,7 +211,7 @@
       "low": 96,
       "lowDate": "2026-12-02",
       "alerted": 198,
-      "sent": 104
+      "sent": 114
     },
     "lower": {
       "first": 359,
@@ -220,11 +220,11 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-02T18:42:00.948Z",
+      "at": "2026-12-02T18:47:31.048Z",
       "all": {
-        "price": 104,
-        "section": "532",
-        "row": "21",
+        "price": 114,
+        "section": "528",
+        "row": "23",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
@@ -255,11 +255,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-02T18:42:00.948Z",
+      "at": "2026-12-02T18:47:31.048Z",
       "all": {
-        "price": 114,
-        "section": "364",
-        "row": "8",
+        "price": 108,
+        "section": "332",
+        "row": "9",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/capitals-at-avalanche-tickets/12-12-2026-denver-co-ball-arena/events/6a5965fcbe0211fffb590c29"
       },
@@ -275,11 +275,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-02T18:42:00.948Z",
+      "at": "2026-12-02T18:47:31.048Z",
       "all": {
-        "price": 76,
-        "section": "372",
-        "row": "15",
+        "price": 73,
+        "section": "318",
+        "row": "10",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/utah-mammoth-at-avalanche-tickets/12-14-2026-denver-co-ball-arena/events/6a5965fb703f529a49c580a6"
       },
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-02T18:42:00.948Z",
+      "at": "2026-12-02T18:47:31.048Z",
       "all": {
         "price": 45,
         "section": "360",
