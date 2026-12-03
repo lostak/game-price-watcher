@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-03T17:10:21.001Z",
+      "at": "2026-12-03T17:15:21.481Z",
       "all": {
         "price": 245,
         "section": "302",
@@ -208,10 +208,10 @@
   "2026-12-06 Broncos vs Miami Dolphins": {
     "all": {
       "first": 213,
-      "low": 96,
-      "lowDate": "2026-12-02",
+      "low": 90,
+      "lowDate": "2026-12-03",
       "alerted": 198,
-      "sent": 103
+      "sent": 90
     },
     "lower": {
       "first": 359,
@@ -220,11 +220,11 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-03T17:10:21.001Z",
+      "at": "2026-12-03T17:15:21.481Z",
       "all": {
-        "price": 100,
-        "section": "504",
-        "row": "19",
+        "price": 90,
+        "section": "530",
+        "row": "9",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-03T17:10:21.001Z",
+      "at": "2026-12-03T17:15:21.481Z",
       "all": {
         "price": 108,
         "section": "364",
@@ -269,15 +269,15 @@
   "2026-12-14 Avs vs Utah Mammoth": {
     "all": {
       "first": 69,
-      "low": 69,
-      "lowDate": "2026-11-30",
+      "low": 67,
+      "lowDate": "2026-12-03",
       "alerted": null
     },
     "lower": {},
     "last": {
-      "at": "2026-12-03T17:10:21.001Z",
+      "at": "2026-12-03T17:15:21.481Z",
       "all": {
-        "price": 73,
+        "price": 67,
         "section": "318",
         "row": "10",
         "site": "gametime",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-03T17:10:21.001Z",
+      "at": "2026-12-03T17:15:21.481Z",
       "all": {
         "price": 45,
         "section": "360",
