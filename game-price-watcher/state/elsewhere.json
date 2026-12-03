@@ -1,5 +1,5 @@
 {
- "at": "2026-12-03T02:32:34.844Z",
+ "at": "2026-12-03T03:34:29.276Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -9,13 +9,13 @@
  "games": {
   "2026-12-06 Broncos vs Miami Dolphins": {
    "urls": {
-    "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-miami-dolphins-tickets-empower-field-at-mile-high-12-6-26-2pm/7730178/",
     "seatgeek": "https://seatgeek.com/denver-broncos-tickets/12-6-2026-denver-colorado-empower-field-at-mile-high/nfl/18014242",
-    "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684"
+    "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684",
+    "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-miami-dolphins-tickets-empower-field-at-mile-high-12-6-26-2pm/7730178/"
    },
-   "tickpick": 78,
-   "seatgeek": 95,
-   "vivid": 81
+   "seatgeek": 94,
+   "vivid": 81,
+   "tickpick": 78
   },
   "2026-12-12 Avs vs Washington Capitals": {
    "urls": {
@@ -24,7 +24,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
    "tickpick": 104,
-   "seatgeek": 113,
+   "seatgeek": 114,
    "vivid": 106
   },
   "2026-12-14 Avs vs Utah Mammoth": {
@@ -54,15 +54,15 @@
     "vivid": "https://www.vividseats.com/seattle-seahawks-tickets-seattle-lumen-field-3-5-2027/production/6492971"
    },
    "tickpick": 243,
-   "seatgeek": 285,
+   "seatgeek": 274,
    "vivid": 241
   }
  },
  "notes": [
-  "Broncos tickpick: HTTP 200, 4 game links, 1/1 matched",
+  "Broncos tickpick: page.evaluate: Execution context was destroyed, most likely because of a navigation",
   "Broncos seatgeek: HTTP 200, 6 game links, 1/1 matched",
   "Broncos vivid: HTTP 200, 9 game links, 1/1 matched",
-  "Avs tickpick: HTTP 200, 13 game links, 3/3 matched",
+  "Avs tickpick: HTTP 200, 14 game links, 3/3 matched",
   "Avs seatgeek: HTTP 200, 25 game links, 3/3 matched",
   "Avs vivid: HTTP 200, 27 game links, 3/3 matched",
   "Seahawks tickpick: HTTP 200, 5 game links, 1/1 matched",
