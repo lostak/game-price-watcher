@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T16:12:21.154Z",
+ "at": "2026-12-04T17:14:12.587Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -9,13 +9,13 @@
  "games": {
   "2026-12-06 Broncos vs Miami Dolphins": {
    "urls": {
+    "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-miami-dolphins-tickets-empower-field-at-mile-high-12-6-26-2pm/7730178/",
     "seatgeek": "https://seatgeek.com/denver-broncos-tickets/12-6-2026-denver-colorado-empower-field-at-mile-high/nfl/18014242",
-    "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684",
-    "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-miami-dolphins-tickets-empower-field-at-mile-high-12-6-26-2pm/7730178/"
+    "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684"
    },
-   "seatgeek": 72,
-   "vivid": 73,
-   "tickpick": 68
+   "tickpick": 64,
+   "seatgeek": 73,
+   "vivid": 72
   },
   "2026-12-12 Avs vs Washington Capitals": {
    "urls": {
@@ -24,7 +24,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
    "tickpick": 106,
-   "seatgeek": 114,
+   "seatgeek": 113,
    "vivid": 105
   },
   "2026-12-14 Avs vs Utah Mammoth": {
@@ -34,7 +34,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
    },
    "tickpick": 62,
-   "seatgeek": 68,
+   "seatgeek": 69,
    "vivid": 61
   },
   "2026-12-16 Avs vs New York Islanders": {
@@ -69,7 +69,7 @@
   }
  },
  "notes": [
-  "Broncos tickpick: HTTP 403, 0 game links, 0/1 matched",
+  "Broncos tickpick: HTTP 403, 4 game links, 1/1 matched",
   "Broncos seatgeek: HTTP 200, 6 game links, 1/1 matched",
   "Broncos vivid: HTTP 200, 9 game links, 1/1 matched",
   "Avs tickpick: HTTP 200, 12 game links, 4/4 matched",
