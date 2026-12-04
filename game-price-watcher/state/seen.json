@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-04T00:42:19.475Z",
+      "at": "2026-12-04T00:47:41.392Z",
       "all": {
         "price": 241,
         "section": "325",
@@ -138,7 +138,7 @@
         "url": "https://gametime.co/nfl-football/giants-at-seahawks-tickets/12-13-2026-seattle-wa-lumen-field/events/695daa77eb182fc341c99fc2"
       },
       "lower": {
-        "price": 348,
+        "price": 409,
         "section": "123",
         "row": "W",
         "site": "gametime",
@@ -208,10 +208,10 @@
   "2026-12-06 Broncos vs Miami Dolphins": {
     "all": {
       "first": 213,
-      "low": 87,
+      "low": 82,
       "lowDate": "2026-12-03",
       "alerted": 198,
-      "sent": 96
+      "sent": 82
     },
     "lower": {
       "first": 359,
@@ -220,11 +220,11 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-04T00:42:19.475Z",
+      "at": "2026-12-04T00:47:41.392Z",
       "all": {
-        "price": 96,
-        "section": "525",
-        "row": "12",
+        "price": 82,
+        "section": "524",
+        "row": "4",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T00:42:19.475Z",
+      "at": "2026-12-04T00:47:41.392Z",
       "all": {
         "price": 110,
         "section": "310",
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T00:42:19.475Z",
+      "at": "2026-12-04T00:47:41.392Z",
       "all": {
         "price": 65,
         "section": "324",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T00:42:19.475Z",
+      "at": "2026-12-04T00:47:41.392Z",
       "all": {
         "price": 49,
         "section": "324",
