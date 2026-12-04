@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-04T22:19:56.814Z",
+      "at": "2026-12-04T22:25:06.729Z",
       "all": {
         "price": 240,
         "section": "325",
@@ -211,7 +211,7 @@
       "low": 67,
       "lowDate": "2026-12-04",
       "alerted": 198,
-      "sent": 81
+      "sent": 87
     },
     "lower": {
       "first": 359,
@@ -220,18 +220,18 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-04T22:19:56.814Z",
+      "at": "2026-12-04T22:25:06.729Z",
       "all": {
-        "price": 81,
-        "section": "504",
-        "row": "8",
+        "price": 87,
+        "section": "514",
+        "row": "16",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
       "lower": {
-        "price": 170,
-        "section": "129",
-        "row": "35",
+        "price": 175,
+        "section": "118",
+        "row": "41",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       }
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T22:19:56.814Z",
+      "at": "2026-12-04T22:25:06.729Z",
       "all": {
         "price": 110,
         "section": "310",
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T22:19:56.814Z",
+      "at": "2026-12-04T22:25:06.729Z",
       "all": {
         "price": 67,
         "section": "318",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T22:19:56.814Z",
+      "at": "2026-12-04T22:25:06.729Z",
       "all": {
         "price": 49,
         "section": "324",
@@ -315,7 +315,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T22:19:56.814Z",
+      "at": "2026-12-04T22:25:06.729Z",
       "all": {
         "price": 102,
         "section": "324",
