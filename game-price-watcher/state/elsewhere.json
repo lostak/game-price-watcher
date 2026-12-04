@@ -1,5 +1,5 @@
 {
- "at": "2026-12-04T04:28:55.171Z",
+ "at": "2026-12-04T12:05:50.127Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -14,7 +14,7 @@
     "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-5-2026/production/6489684"
    },
    "tickpick": 70,
-   "seatgeek": 78,
+   "seatgeek": 83,
    "vivid": 73
   },
   "2026-12-12 Avs vs Washington Capitals": {
@@ -45,7 +45,17 @@
    },
    "tickpick": 38,
    "seatgeek": 45,
-   "vivid": 41
+   "vivid": 40
+  },
+  "2026-12-18 Avs vs Carolina Hurricanes": {
+   "urls": {
+    "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-carolina-hurricanes-tickets-ball-arena-12-18-26-7pm/8139231/",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-18-2026-denver-colorado-ball-arena/nhl/18377054",
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329"
+   },
+   "tickpick": 98,
+   "seatgeek": 97,
+   "vivid": 90
   },
   "2026-12-13 Seahawks vs New York Giants": {
    "urls": {
@@ -59,12 +69,12 @@
   }
  },
  "notes": [
-  "Broncos tickpick: HTTP 200, 4 game links, 1/1 matched",
+  "Broncos tickpick: HTTP 403, 4 game links, 1/1 matched",
   "Broncos seatgeek: HTTP 200, 6 game links, 1/1 matched",
   "Broncos vivid: HTTP 200, 9 game links, 1/1 matched",
-  "Avs tickpick: HTTP 200, 12 game links, 3/3 matched",
-  "Avs seatgeek: HTTP 200, 25 game links, 3/3 matched",
-  "Avs vivid: HTTP 200, 27 game links, 3/3 matched",
+  "Avs tickpick: HTTP 200, 12 game links, 4/4 matched",
+  "Avs seatgeek: HTTP 200, 25 game links, 4/4 matched",
+  "Avs vivid: HTTP 200, 26 game links, 4/4 matched",
   "Seahawks tickpick: HTTP 200, 5 game links, 1/1 matched",
   "Seahawks seatgeek: HTTP 200, 6 game links, 1/1 matched",
   "Seahawks vivid: HTTP 200, 7 game links, 1/1 matched"
