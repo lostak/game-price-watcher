@@ -1,23 +1,27 @@
 {
   "2026-12-06 Broncos vs Miami Dolphins": {
-    "all": 108,
-    "lower": 210
+    "all": 89,
+    "lower": 176
   },
   "2026-12-12 Avs vs Washington Capitals": {
     "all": 110,
     "lower": null
   },
   "2026-12-13 Seahawks vs New York Giants": {
-    "all": 245,
-    "lower": 420
+    "all": 241,
+    "lower": 462
   },
   "2026-12-14 Avs vs Utah Mammoth": {
-    "all": 73,
+    "all": 67,
     "lower": null
   },
   "2026-12-16 Avs vs New York Islanders": {
-    "all": 45,
+    "all": 49,
     "lower": null
   },
-  "_date": "2026-12-03"
+  "2026-12-18 Avs vs Carolina Hurricanes": {
+    "all": 102,
+    "lower": null
+  },
+  "_date": "2026-12-04"
 }
