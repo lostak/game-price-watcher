@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-04T01:02:09.158Z",
+      "at": "2026-12-04T01:21:56.078Z",
       "all": {
         "price": 241,
         "section": "325",
@@ -211,27 +211,27 @@
       "low": 82,
       "lowDate": "2026-12-03",
       "alerted": 198,
-      "sent": 96
+      "sent": 99
     },
     "lower": {
       "first": 359,
-      "low": 185,
-      "lowDate": "2026-12-02",
+      "low": 176,
+      "lowDate": "2026-12-03",
       "alerted": null
     },
     "last": {
-      "at": "2026-12-04T01:02:09.158Z",
+      "at": "2026-12-04T01:21:56.078Z",
       "all": {
-        "price": 96,
-        "section": "525",
-        "row": "12",
+        "price": 99,
+        "section": "539",
+        "row": "9",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
       "lower": {
-        "price": 191,
-        "section": "118",
-        "row": "41",
+        "price": 176,
+        "section": "120",
+        "row": "34",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       }
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T01:02:09.158Z",
+      "at": "2026-12-04T01:21:56.078Z",
       "all": {
         "price": 110,
         "section": "310",
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T01:02:09.158Z",
+      "at": "2026-12-04T01:21:56.078Z",
       "all": {
         "price": 67,
         "section": "318",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-04T01:02:09.158Z",
+      "at": "2026-12-04T01:21:56.078Z",
       "all": {
         "price": 49,
         "section": "324",
