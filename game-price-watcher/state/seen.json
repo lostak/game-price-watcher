@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-05T19:05:40.368Z",
+      "at": "2026-12-05T19:10:44.880Z",
       "all": {
         "price": 240,
         "section": "325",
@@ -220,7 +220,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-05T19:05:40.368Z",
+      "at": "2026-12-05T19:10:44.880Z",
       "all": {
         "price": 67,
         "section": "540",
@@ -255,11 +255,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-05T19:05:40.368Z",
+      "at": "2026-12-05T19:10:44.880Z",
       "all": {
-        "price": 112,
-        "section": "372",
-        "row": "14",
+        "price": 113,
+        "section": "352",
+        "row": "11",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/capitals-at-avalanche-tickets/12-12-2026-denver-co-ball-arena/events/6a5965fcbe0211fffb590c29"
       },
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-05T19:05:40.368Z",
+      "at": "2026-12-05T19:10:44.880Z",
       "all": {
         "price": 67,
         "section": "318",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-05T19:05:40.368Z",
+      "at": "2026-12-05T19:10:44.880Z",
       "all": {
         "price": 50,
         "section": "370",
@@ -315,7 +315,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-05T19:05:40.368Z",
+      "at": "2026-12-05T19:10:44.880Z",
       "all": {
         "price": 102,
         "section": "324",
