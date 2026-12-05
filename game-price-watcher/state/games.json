@@ -1,38 +1,35 @@
 {
-  "updated": "2026-12-04T20:01:29.038Z",
+  "updated": "2026-12-05T20:02:11.275Z",
   "games": [
     {
       "team": "Broncos",
       "venue": "Empower Field at Mile High",
       "opponent": "Miami Dolphins",
       "date": "2026-12-06",
-      "time": "14:00",
+      "time": "14:05",
       "gametimeId": "695c95eefab8a68da2286756",
       "gametime": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756",
-      "name": "Miami Dolphins at Denver Broncos",
-      "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-miami-dolphins-tickets-empower-field-at-mile-high-12-6-26-2pm/7730178/"
+      "name": "Miami Dolphins at Denver Broncos"
     },
     {
       "team": "Broncos",
       "venue": "Empower Field at Mile High",
       "opponent": "Buffalo Bills",
       "date": "2026-12-25",
-      "time": "14:00",
+      "time": "14:30",
       "gametimeId": "695c95f0e45849c147385977",
       "gametime": "https://gametime.co/nfl-football/bills-at-broncos-tickets/12-25-2026-denver-co-empower-field-at-mile-high/events/695c95f0e45849c147385977",
-      "name": "Buffalo Bills at Denver Broncos",
-      "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-buffalo-bills-tickets-empower-field-at-mile-high-12-25-26-2pm/7730174/"
+      "name": "Buffalo Bills at Denver Broncos"
     },
     {
       "team": "Broncos",
       "venue": "Empower Field at Mile High",
       "opponent": "Los Angeles Chargers",
       "date": "2027-01-09",
-      "time": "03:00",
+      "time": "14:05",
       "gametimeId": "695c95ea64593d38f302b69f",
       "gametime": "https://gametime.co/nfl-football/chargers-at-broncos-tickets/1-9-2027-denver-co-empower-field-at-mile-high/events/695c95ea64593d38f302b69f",
-      "name": "Los Angeles Chargers at Denver Broncos (Date TBD)",
-      "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-los-angeles-chargers-(date-tbd)-tickets-empower-field-at-mile-high-1-9-27-3am/7730173/"
+      "name": "Los Angeles Chargers at Denver Broncos (Date TBD)"
     },
     {
       "team": "Broncos",
@@ -72,8 +69,7 @@
       "time": "19:00",
       "gametimeId": "6a5965fcbe0211fffb590c29",
       "gametime": "https://gametime.co/nhl-hockey/capitals-at-avalanche-tickets/12-12-2026-denver-co-ball-arena/events/6a5965fcbe0211fffb590c29",
-      "name": "Washington Capitals at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-washington-capitals-tickets-ball-arena-12-12-26-7pm/8139154/"
+      "name": "Washington Capitals at Colorado Avalanche"
     },
     {
       "team": "Avs",
@@ -83,8 +79,7 @@
       "time": "19:00",
       "gametimeId": "6a5965fb703f529a49c580a6",
       "gametime": "https://gametime.co/nhl-hockey/utah-mammoth-at-avalanche-tickets/12-14-2026-denver-co-ball-arena/events/6a5965fb703f529a49c580a6",
-      "name": "Utah Mammoth at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-utah-mammoth-tickets-ball-arena-12-14-26-7pm/8139157/"
+      "name": "Utah Mammoth at Colorado Avalanche"
     },
     {
       "team": "Avs",
@@ -94,8 +89,7 @@
       "time": "19:00",
       "gametimeId": "6a5965fbd265d45d7d30f911",
       "gametime": "https://gametime.co/nhl-hockey/islanders-at-avalanche-tickets/12-16-2026-denver-co-ball-arena/events/6a5965fbd265d45d7d30f911",
-      "name": "New York Islanders at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-new-york-islanders-tickets-ball-arena-12-16-26-7pm/8139164/"
+      "name": "New York Islanders at Colorado Avalanche"
     },
     {
       "team": "Avs",
@@ -105,8 +99,7 @@
       "time": "19:00",
       "gametimeId": "6a5965fb0a5557225e5cb246",
       "gametime": "https://gametime.co/nhl-hockey/hurricanes-at-avalanche-tickets/12-18-2026-denver-co-ball-arena/events/6a5965fb0a5557225e5cb246",
-      "name": "Carolina Hurricanes at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-carolina-hurricanes-tickets-ball-arena-12-18-26-7pm/8139231/"
+      "name": "Carolina Hurricanes at Colorado Avalanche"
     },
     {
       "team": "Avs",
@@ -116,8 +109,7 @@
       "time": "18:00",
       "gametimeId": "6a5965fcc40d169ac9eb4b38",
       "gametime": "https://gametime.co/nhl-hockey/kraken-at-avalanche-tickets/12-20-2026-denver-co-ball-arena/events/6a5965fcc40d169ac9eb4b38",
-      "name": "Seattle Kraken at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-seattle-kraken-tickets-ball-arena-12-20-26-6pm/8139236/"
+      "name": "Seattle Kraken at Colorado Avalanche"
     },
     {
       "team": "Avs",
@@ -127,8 +119,7 @@
       "time": "19:00",
       "gametimeId": "6a5965fcd2eefd87bd3d7e7a",
       "gametime": "https://gametime.co/nhl-hockey/blues-at-avalanche-tickets/12-29-2026-denver-co-ball-arena/events/6a5965fcd2eefd87bd3d7e7a",
-      "name": "St. Louis Blues at Colorado Avalanche",
-      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-st-louis-blues-tickets-ball-arena-12-29-26-7pm/8139241/"
+      "name": "St. Louis Blues at Colorado Avalanche"
     },
     {
       "team": "Avs",
@@ -368,8 +359,7 @@
       "time": "19:00",
       "gametimeId": "6a7e5e91956e3e03b478402c",
       "gametime": "https://gametime.co/nba-basketball/kings-at-nuggets-tickets/12-6-2026-denver-co-ball-arena/events/6a7e5e91956e3e03b478402c",
-      "name": "Sacramento Kings at Denver Nuggets",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-sacramento-kings-tickets-ball-arena-12-6-26-7pm/8204991/"
+      "name": "Sacramento Kings at Denver Nuggets"
     },
     {
       "team": "Nuggets",
@@ -379,8 +369,7 @@
       "time": "19:00",
       "gametimeId": "6a7e5e9f996bedf08e929f05",
       "gametime": "https://gametime.co/nba-basketball/hawks-at-nuggets-tickets/12-17-2026-denver-co-ball-arena/events/6a7e5e9f996bedf08e929f05",
-      "name": "Atlanta Hawks at Denver Nuggets",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-atlanta-hawks-tickets-ball-arena-12-17-26-7pm/8205411/"
+      "name": "Atlanta Hawks at Denver Nuggets"
     },
     {
       "team": "Nuggets",
@@ -390,8 +379,7 @@
       "time": "19:00",
       "gametimeId": "6a7e5e9edc9f1c1f9b633c13",
       "gametime": "https://gametime.co/nba-basketball/lakers-at-nuggets-tickets/12-19-2026-denver-co-ball-arena/events/6a7e5e9edc9f1c1f9b633c13",
-      "name": "Los Angeles Lakers at Denver Nuggets",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-los-angeles-lakers-tickets-ball-arena-12-19-26-7pm/8205412/"
+      "name": "Los Angeles Lakers at Denver Nuggets"
     },
     {
       "team": "Nuggets",
@@ -401,19 +389,17 @@
       "time": "18:00",
       "gametimeId": "6a7e5e9f537767111e527ad9",
       "gametime": "https://gametime.co/nba-basketball/pacers-at-nuggets-tickets/12-27-2026-denver-co-ball-arena/events/6a7e5e9f537767111e527ad9",
-      "name": "Indiana Pacers at Denver Nuggets",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-indiana-pacers-tickets-ball-arena-12-27-26-6pm/8205415/"
+      "name": "Indiana Pacers at Denver Nuggets"
     },
     {
       "team": "Nuggets",
       "venue": "Ball Arena",
       "opponent": "Minnesota Timberwolves",
       "date": "2026-12-28",
-      "time": "20:00",
+      "time": "20:30",
       "gametimeId": "6a7e5e9f9b9a023a1d5e8e90",
       "gametime": "https://gametime.co/nba-basketball/timberwolves-at-nuggets-tickets/12-28-2026-denver-co-ball-arena/events/6a7e5e9f9b9a023a1d5e8e90",
-      "name": "Minnesota Timberwolves at Denver Nuggets",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-minnesota-timberwolves-tickets-ball-arena-12-28-26-8pm/8205418/"
+      "name": "Minnesota Timberwolves at Denver Nuggets"
     },
     {
       "team": "Nuggets",
