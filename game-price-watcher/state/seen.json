@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
         "price": 231,
         "section": "325",
@@ -211,7 +211,7 @@
       "low": 48,
       "lowDate": "2026-12-06",
       "alerted": 198,
-      "sent": 62
+      "sent": 66
     },
     "lower": {
       "first": 359,
@@ -220,16 +220,16 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
-        "price": 63,
-        "section": "530",
-        "row": "16",
+        "price": 66,
+        "section": "504",
+        "row": "29",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
       "lower": {
-        "price": 116,
+        "price": 110,
         "section": "135",
         "row": "42",
         "site": "gametime",
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
         "price": 113,
         "section": "352",
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
         "price": 68,
         "section": "312",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
         "price": 53,
         "section": "370",
@@ -315,7 +315,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
         "price": 102,
         "section": "324",
@@ -335,7 +335,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T18:56:25.937Z",
+      "at": "2026-12-06T19:01:35.185Z",
       "all": {
         "price": 80,
         "section": "318",
