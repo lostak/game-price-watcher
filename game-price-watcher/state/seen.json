@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": {
         "price": 231,
         "section": "325",
@@ -220,7 +220,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": null,
       "lower": null
     }
@@ -243,7 +243,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": {
         "price": 111,
         "section": "350",
@@ -263,7 +263,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": {
         "price": 68,
         "section": "312",
@@ -283,7 +283,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": {
         "price": 53,
         "section": "370",
@@ -303,7 +303,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": {
         "price": 102,
         "section": "324",
@@ -317,17 +317,17 @@
   "2026-12-20 Avs vs Seattle Kraken": {
     "all": {
       "first": 79,
-      "low": 76,
+      "low": 75,
       "lowDate": "2026-12-06",
       "alerted": null
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T23:07:35.186Z",
+      "at": "2026-12-06T23:12:42.046Z",
       "all": {
-        "price": 76,
-        "section": "318",
-        "row": "13",
+        "price": 75,
+        "section": "316",
+        "row": "12",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/kraken-at-avalanche-tickets/12-20-2026-denver-co-ball-arena/events/6a5965fcc40d169ac9eb4b38"
       },
