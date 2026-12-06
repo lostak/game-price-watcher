@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T03:17:58.837Z",
+      "at": "2026-12-06T03:23:04.157Z",
       "all": {
         "price": 221,
         "section": "325",
@@ -211,7 +211,7 @@
       "low": 61,
       "lowDate": "2026-12-05",
       "alerted": 198,
-      "sent": 68
+      "sent": 63
     },
     "lower": {
       "first": 359,
@@ -220,18 +220,18 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T03:17:58.837Z",
+      "at": "2026-12-06T03:23:04.157Z",
       "all": {
-        "price": 68,
-        "section": "519",
+        "price": 63,
+        "section": "521",
         "row": "10",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
       "lower": {
-        "price": 152,
-        "section": "116",
-        "row": "14",
+        "price": 138,
+        "section": "132",
+        "row": "33",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       }
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T03:17:58.837Z",
+      "at": "2026-12-06T03:23:04.157Z",
       "all": {
         "price": 113,
         "section": "352",
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T03:17:58.837Z",
+      "at": "2026-12-06T03:23:04.157Z",
       "all": {
         "price": 67,
         "section": "318",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T03:17:58.837Z",
+      "at": "2026-12-06T03:23:04.157Z",
       "all": {
         "price": 48,
         "section": "334",
@@ -315,7 +315,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T03:17:58.837Z",
+      "at": "2026-12-06T03:23:04.157Z",
       "all": {
         "price": 102,
         "section": "324",
