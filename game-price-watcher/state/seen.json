@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
         "price": 231,
         "section": "325",
@@ -211,7 +211,7 @@
       "low": 48,
       "lowDate": "2026-12-06",
       "alerted": 198,
-      "sent": 70
+      "sent": 80
     },
     "lower": {
       "first": 359,
@@ -220,18 +220,18 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
-        "price": 70,
-        "section": "525",
-        "row": "24",
+        "price": 80,
+        "section": "501",
+        "row": "4",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       },
       "lower": {
-        "price": 174,
-        "section": "122",
-        "row": "27",
+        "price": 149,
+        "section": "132",
+        "row": "32",
         "site": "gametime",
         "url": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756"
       }
@@ -255,7 +255,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
         "price": 113,
         "section": "352",
@@ -275,7 +275,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
         "price": 68,
         "section": "312",
@@ -295,7 +295,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
         "price": 53,
         "section": "370",
@@ -315,7 +315,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
         "price": 102,
         "section": "324",
@@ -335,7 +335,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-06T20:08:12.107Z",
+      "at": "2026-12-06T20:13:26.116Z",
       "all": {
         "price": 80,
         "section": "318",
