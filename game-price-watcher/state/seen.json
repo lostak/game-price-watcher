@@ -129,7 +129,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": {
         "price": 228,
         "section": "325",
@@ -138,7 +138,7 @@
         "url": "https://gametime.co/nfl-football/giants-at-seahawks-tickets/12-13-2026-seattle-wa-lumen-field/events/695daa77eb182fc341c99fc2"
       },
       "lower": {
-        "price": 456,
+        "price": 449,
         "section": "114",
         "row": "E",
         "site": "gametime",
@@ -220,7 +220,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": null,
       "lower": null
     }
@@ -243,7 +243,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": {
         "price": 111,
         "section": "350",
@@ -263,7 +263,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": {
         "price": 68,
         "section": "312",
@@ -283,7 +283,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": {
         "price": 53,
         "section": "370",
@@ -303,7 +303,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": {
         "price": 102,
         "section": "324",
@@ -317,17 +317,17 @@
   "2026-12-20 Avs vs Seattle Kraken": {
     "all": {
       "first": 79,
-      "low": 72,
+      "low": 70,
       "lowDate": "2026-12-06",
       "alerted": null
     },
     "lower": {},
     "last": {
-      "at": "2026-12-07T00:08:59.183Z",
+      "at": "2026-12-07T00:14:20.704Z",
       "all": {
-        "price": 72,
-        "section": "316",
-        "row": "12",
+        "price": 70,
+        "section": "318",
+        "row": "13",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/kraken-at-avalanche-tickets/12-20-2026-denver-co-ball-arena/events/6a5965fcc40d169ac9eb4b38"
       },
