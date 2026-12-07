@@ -1,17 +1,6 @@
 {
-  "updated": "2026-12-06T20:03:03.376Z",
+  "updated": "2026-12-07T21:10:24.430Z",
   "games": [
-    {
-      "team": "Broncos",
-      "venue": "Empower Field at Mile High",
-      "opponent": "Miami Dolphins",
-      "date": "2026-12-06",
-      "time": "14:00",
-      "gametimeId": "695c95eefab8a68da2286756",
-      "gametime": "https://gametime.co/nfl-football/dolphins-at-broncos-tickets/12-6-2026-denver-co-empower-field-at-mile-high/events/695c95eefab8a68da2286756",
-      "name": "Miami Dolphins at Denver Broncos",
-      "tickpick": "https://www.tickpick.com/buy-denver-broncos-vs-miami-dolphins-tickets-empower-field-at-mile-high-12-6-26-2pm/7730178/"
-    },
     {
       "team": "Broncos",
       "venue": "Empower Field at Mile High",
@@ -146,10 +135,11 @@
       "venue": "Ball Arena",
       "opponent": "Ottawa Senators",
       "date": "2027-01-06",
-      "time": "19:30",
+      "time": "19:00",
       "gametimeId": "6a5965fcbe0211fffb590c2a",
       "gametime": "https://gametime.co/nhl-hockey/senators-at-avalanche-tickets/1-6-2027-denver-co-ball-arena/events/6a5965fcbe0211fffb590c2a",
-      "name": "Ottawa Senators at Colorado Avalanche"
+      "name": "Ottawa Senators at Colorado Avalanche",
+      "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-ottawa-senators-tickets-ball-arena-1-6-27-7pm/8139257/"
     },
     {
       "team": "Avs",
@@ -364,17 +354,6 @@
     {
       "team": "Nuggets",
       "venue": "Ball Arena",
-      "opponent": "Sacramento Kings",
-      "date": "2026-12-06",
-      "time": "19:00",
-      "gametimeId": "6a7e5e91956e3e03b478402c",
-      "gametime": "https://gametime.co/nba-basketball/kings-at-nuggets-tickets/12-6-2026-denver-co-ball-arena/events/6a7e5e91956e3e03b478402c",
-      "name": "Sacramento Kings at Denver Nuggets",
-      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-sacramento-kings-tickets-ball-arena-12-6-26-7pm/8204991/"
-    },
-    {
-      "team": "Nuggets",
-      "venue": "Ball Arena",
       "opponent": "Atlanta Hawks",
       "date": "2026-12-17",
       "time": "19:00",
@@ -424,7 +403,8 @@
       "time": "15:00",
       "gametimeId": "6a7e5e9ee392b3ad2d84f483",
       "gametime": "https://gametime.co/nba-basketball/knicks-at-nuggets-tickets/1-2-2027-denver-co-ball-arena/events/6a7e5e9ee392b3ad2d84f483",
-      "name": "New York Knicks at Denver Nuggets"
+      "name": "New York Knicks at Denver Nuggets",
+      "tickpick": "https://www.tickpick.com/buy-denver-nuggets-vs-new-york-knicks-tickets-ball-arena-1-2-27-3pm/8205421/"
     },
     {
       "team": "Nuggets",
