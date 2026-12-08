@@ -130,7 +130,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-08T20:07:51.576Z",
+      "at": "2026-12-08T20:13:03.078Z",
       "all": {
         "price": 214,
         "section": "344",
@@ -244,11 +244,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-08T20:07:51.576Z",
+      "at": "2026-12-08T20:13:03.078Z",
       "all": {
-        "price": 122,
-        "section": "366",
-        "row": "13",
+        "price": 123,
+        "section": "326",
+        "row": "15",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/capitals-at-avalanche-tickets/12-12-2026-denver-co-ball-arena/events/6a5965fcbe0211fffb590c29"
       },
@@ -264,11 +264,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-08T20:07:51.576Z",
+      "at": "2026-12-08T20:13:03.078Z",
       "all": {
-        "price": 67,
-        "section": "366",
-        "row": "7",
+        "price": 65,
+        "section": "358",
+        "row": "12",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/utah-mammoth-at-avalanche-tickets/12-14-2026-denver-co-ball-arena/events/6a5965fb703f529a49c580a6"
       },
@@ -284,7 +284,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-08T20:07:51.576Z",
+      "at": "2026-12-08T20:13:03.078Z",
       "all": {
         "price": 59,
         "section": "312",
@@ -304,7 +304,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-08T20:07:51.576Z",
+      "at": "2026-12-08T20:13:03.078Z",
       "all": {
         "price": 108,
         "section": "322",
@@ -324,11 +324,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-08T20:07:51.576Z",
+      "at": "2026-12-08T20:13:03.078Z",
       "all": {
         "price": 88,
-        "section": "370",
-        "row": "12",
+        "section": "316",
+        "row": "7",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/kraken-at-avalanche-tickets/12-20-2026-denver-co-ball-arena/events/6a5965fcc40d169ac9eb4b38"
       },
