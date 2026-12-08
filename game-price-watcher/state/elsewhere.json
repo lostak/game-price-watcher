@@ -1,5 +1,5 @@
 {
- "at": "2026-12-08T04:13:01.194Z",
+ "at": "2026-12-08T12:05:07.333Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -14,8 +14,8 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
    "tickpick": 107,
-   "seatgeek": 113,
-   "vivid": 109
+   "seatgeek": 115,
+   "vivid": 112
   },
   "2026-12-14 Avs vs Utah Mammoth": {
    "urls": {
@@ -23,9 +23,9 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-14-2026-denver-colorado-ball-arena/nhl/18377049",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
    },
-   "tickpick": 56,
-   "seatgeek": 67,
-   "vivid": 58
+   "tickpick": 58,
+   "seatgeek": 70,
+   "vivid": 60
   },
   "2026-12-16 Avs vs New York Islanders": {
    "urls": {
@@ -34,7 +34,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-16-2026/production/7300557"
    },
    "tickpick": 47,
-   "seatgeek": 54,
+   "seatgeek": 53,
    "vivid": 48
   },
   "2026-12-18 Avs vs Carolina Hurricanes": {
@@ -44,7 +44,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329"
    },
    "tickpick": 103,
-   "seatgeek": 108,
+   "seatgeek": 107,
    "vivid": 102
   },
   "2026-12-20 Avs vs Seattle Kraken": {
@@ -54,7 +54,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-20-2026/production/7300565"
    },
    "tickpick": 65,
-   "seatgeek": 72,
+   "seatgeek": 71,
    "vivid": 68
   },
   "2026-12-13 Seahawks vs New York Giants": {
@@ -63,17 +63,17 @@
     "seatgeek": "https://seatgeek.com/seattle-seahawks-tickets/12-13-2026-seattle-washington-lumen-field/nfl/18016693",
     "vivid": "https://www.vividseats.com/seattle-seahawks-tickets-seattle-lumen-field-3-5-2027/production/6492971"
    },
-   "tickpick": 202,
-   "seatgeek": 218,
-   "vivid": 198
+   "tickpick": 204,
+   "seatgeek": 221,
+   "vivid": 200
   }
  },
  "notes": [
   "Avs tickpick: HTTP 200, 12 game links, 5/5 matched",
   "Avs seatgeek: HTTP 200, 25 game links, 5/5 matched",
   "Avs vivid: HTTP 200, 31 game links, 5/5 matched",
-  "Seahawks tickpick: HTTP 200, 5 game links, 1/1 matched",
+  "Seahawks tickpick: HTTP 200, 4 game links, 1/1 matched",
   "Seahawks seatgeek: HTTP 200, 5 game links, 1/1 matched",
-  "Seahawks vivid: HTTP 200, 9 game links, 1/1 matched"
+  "Seahawks vivid: HTTP 200, 8 game links, 1/1 matched"
  ]
 }
