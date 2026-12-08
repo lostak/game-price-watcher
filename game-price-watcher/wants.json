@@ -60,35 +60,13 @@
       "gametime": "nflden"
     }
   ],
-  "games": [
+  "games": [],
+  "muted": [
     {
-      "team": "Nuggets",
-      "opponent": "Houston Rockets",
-      "date": "2026-11-20"
+      "team": "Nuggets"
     },
     {
-      "team": "Broncos",
-      "opponent": "Las Vegas Raiders",
-      "date": "2026-11-22",
-      "target": {
-        "all": 80
-      }
-    },
-    {
-      "team": "Broncos",
-      "opponent": "Miami Dolphins",
-      "date": "2026-12-06",
-      "target": {
-        "all": 200
-      }
-    },
-    {
-      "team": "Seahawks",
-      "opponent": "New York Giants",
-      "date": "2026-12-13",
-      "target": {
-        "all": 200
-      }
+      "team": "Seahawks"
     }
   ]
 }
