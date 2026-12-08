@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-07T21:10:24.430Z",
+  "updated": "2026-12-08T21:14:38.616Z",
   "games": [
     {
       "team": "Broncos",
@@ -48,10 +48,10 @@
       "venue": "Empower Field at Mile High",
       "opponent": "TBD",
       "date": "2027-01-31",
-      "time": "00:00",
+      "time": "23:59",
       "gametimeId": "69cdb67798c0ef2c501d423f",
       "gametime": "https://gametime.co/nfl-football/afc-conference-championship-tbd-at-broncos-date-tbd-if-necessary-tickets/1-31-2027-denver-co-empower-field-at-mile-high/events/69cdb67798c0ef2c501d423f",
-      "name": "AFC Conference Championship - TBD at Denver Broncos (Date TBD) (If Necessary)"
+      "name": "AFC Championship - TBD at Denver Broncos (Date TBD) (If Necessary)"
     },
     {
       "team": "Avs",
