@@ -1,27 +1,23 @@
 {
   "2026-12-12 Avs vs Washington Capitals": {
-    "all": 122,
+    "all": 126,
     "lower": null
   },
-  "2026-12-13 Seahawks vs New York Giants": {
-    "all": 214,
-    "lower": 367
-  },
   "2026-12-14 Avs vs Utah Mammoth": {
-    "all": 66,
+    "all": 65,
     "lower": null
   },
   "2026-12-16 Avs vs New York Islanders": {
-    "all": 58,
+    "all": 57,
     "lower": null
   },
   "2026-12-18 Avs vs Carolina Hurricanes": {
-    "all": 104,
+    "all": 108,
     "lower": null
   },
   "2026-12-20 Avs vs Seattle Kraken": {
-    "all": 79,
+    "all": 89,
     "lower": null
   },
-  "_date": "2026-12-08"
+  "_date": "2026-12-09"
 }
