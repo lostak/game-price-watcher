@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T16:48:22.951Z",
+ "at": "2026-12-10T17:44:54.913Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -10,57 +10,57 @@
   "2026-12-12 Avs vs Washington Capitals": {
    "urls": {
     "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-washington-capitals-tickets-ball-arena-12-12-26-7pm/8139154/",
-    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-12-2026-denver-colorado-ball-arena/nhl/18377048",
-    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-12-2026-denver-colorado-ball-arena/nhl/18377048"
    },
-   "tickpick": 103,
-   "seatgeek": 112,
-   "vivid": 106
+   "tickpick": 110,
+   "vivid": 117,
+   "seatgeek": 112
   },
   "2026-12-14 Avs vs Utah Mammoth": {
    "urls": {
     "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-utah-mammoth-tickets-ball-arena-12-14-26-7pm/8139157/",
-    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-14-2026-denver-colorado-ball-arena/nhl/18377049",
-    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-14-2026-denver-colorado-ball-arena/nhl/18377049"
    },
    "tickpick": 63,
-   "seatgeek": 70,
-   "vivid": 65
+   "vivid": 65,
+   "seatgeek": 70
   },
   "2026-12-16 Avs vs New York Islanders": {
    "urls": {
     "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-new-york-islanders-tickets-ball-arena-12-16-26-7pm/8139164/",
-    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-16-2026-denver-colorado-ball-arena/nhl/18377053",
-    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-16-2026/production/7300557"
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-16-2026/production/7300557",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-16-2026-denver-colorado-ball-arena/nhl/18377053"
    },
    "tickpick": 52,
-   "seatgeek": 58,
-   "vivid": 53
+   "vivid": 53,
+   "seatgeek": 58
   },
   "2026-12-18 Avs vs Carolina Hurricanes": {
    "urls": {
     "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-carolina-hurricanes-tickets-ball-arena-12-18-26-7pm/8139231/",
-    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-18-2026-denver-colorado-ball-arena/nhl/18377054",
-    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329"
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-18-2026-denver-colorado-ball-arena/nhl/18377054"
    },
    "tickpick": 101,
-   "seatgeek": 108,
-   "vivid": 102
+   "vivid": 102,
+   "seatgeek": 108
   },
   "2026-12-20 Avs vs Seattle Kraken": {
    "urls": {
     "tickpick": "https://www.tickpick.com/buy-colorado-avalanche-vs-seattle-kraken-tickets-ball-arena-12-20-26-6pm/8139236/",
-    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-20-2026-denver-colorado-ball-arena/nhl/18377056",
-    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-20-2026/production/7300565"
+    "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-20-2026/production/7300565",
+    "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-20-2026-denver-colorado-ball-arena/nhl/18377056"
    },
    "tickpick": 88,
-   "seatgeek": 96,
-   "vivid": 87
+   "vivid": 87,
+   "seatgeek": 96
   }
  },
  "notes": [
-  "Avs tickpick: HTTP 403, 12 game links, 5/5 matched",
-  "Avs seatgeek: HTTP 200, 25 game links, 5/5 matched",
-  "Avs vivid: HTTP 200, 31 game links, 5/5 matched"
+  "Avs tickpick: HTTP 200, 12 game links, 5/5 matched",
+  "Avs seatgeek: HTTP 403, 0 game links, 0/5 matched",
+  "Avs vivid: HTTP 200, 25 game links, 5/5 matched"
  ]
 }
