@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T12:04:43.319Z",
+ "at": "2026-12-10T13:00:34.484Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -13,7 +13,7 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-12-2026-denver-colorado-ball-arena/nhl/18377048",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
-   "tickpick": 113,
+   "tickpick": 110,
    "seatgeek": 119,
    "vivid": 114
   },
@@ -59,8 +59,8 @@
   }
  },
  "notes": [
-  "Avs tickpick: HTTP 200, 12 game links, 5/5 matched",
+  "Avs tickpick: HTTP 200, 13 game links, 5/5 matched",
   "Avs seatgeek: HTTP 200, 25 game links, 5/5 matched",
-  "Avs vivid: HTTP 200, 31 game links, 5/5 matched"
+  "Avs vivid: HTTP 200, 30 game links, 5/5 matched"
  ]
 }
