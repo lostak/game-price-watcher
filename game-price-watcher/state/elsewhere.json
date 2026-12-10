@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T13:00:34.484Z",
+ "at": "2026-12-10T13:57:42.196Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -24,7 +24,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
    },
    "tickpick": 60,
-   "seatgeek": 69,
+   "seatgeek": 71,
    "vivid": 63
   },
   "2026-12-16 Avs vs New York Islanders": {
@@ -45,7 +45,7 @@
    },
    "tickpick": 103,
    "seatgeek": 107,
-   "vivid": 102
+   "vivid": 101
   },
   "2026-12-20 Avs vs Seattle Kraken": {
    "urls": {
@@ -59,8 +59,8 @@
   }
  },
  "notes": [
-  "Avs tickpick: HTTP 200, 13 game links, 5/5 matched",
+  "Avs tickpick: HTTP 403, 12 game links, 5/5 matched",
   "Avs seatgeek: HTTP 200, 25 game links, 5/5 matched",
-  "Avs vivid: HTTP 200, 30 game links, 5/5 matched"
+  "Avs vivid: HTTP 200, 25 game links, 5/5 matched"
  ]
 }
