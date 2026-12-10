@@ -1,5 +1,5 @@
 {
- "at": "2026-12-10T18:41:42.567Z",
+ "at": "2026-12-10T19:37:57.133Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -23,9 +23,9 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-14-2026-denver-colorado-ball-arena/nhl/18377049",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
    },
-   "tickpick": 63,
+   "tickpick": 60,
    "seatgeek": 64,
-   "vivid": 65
+   "vivid": 61
   },
   "2026-12-16 Avs vs New York Islanders": {
    "urls": {
@@ -43,9 +43,9 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-18-2026-denver-colorado-ball-arena/nhl/18377054",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329"
    },
-   "tickpick": 101,
+   "tickpick": 97,
    "seatgeek": 101,
-   "vivid": 102
+   "vivid": 96
   },
   "2026-12-20 Avs vs Seattle Kraken": {
    "urls": {
@@ -53,7 +53,7 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-20-2026-denver-colorado-ball-arena/nhl/18377056",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-20-2026/production/7300565"
    },
-   "tickpick": 88,
+   "tickpick": 86,
    "seatgeek": 95,
    "vivid": 87
   }
