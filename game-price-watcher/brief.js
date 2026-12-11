@@ -37,9 +37,9 @@ async function weather() {
 }
 const hourAt = (hourly, when) => hourly.find(h => Date.parse(h.startTime) <= +when && +when < Date.parse(h.endTime));
 
-// Read-once notices (picks reviews, weekly recaps): nothing to do after a couple of days, so instead of listing each
+// Read-once notices (picks reviews, weekly recaps, powder mornings): nothing to do after a couple of days, so instead of listing each
 // one as "overdue" for a month they collapse into a single count line.
-const NOTICE = [[/^Personal: picks review/i, 'picks review'], [/^Personal: (betting|weekly) recap/i, 'weekly recap']];
+const NOTICE = [[/^Personal: picks review/i, 'picks review'], [/^Personal: (betting|weekly) recap/i, 'weekly recap'], [/^Personal: powder morning/i, 'powder morning']];
 const NOTICE_DAYS = 2;
 function personalItems(events, t0, t1) {
   const items = [], old = {};
