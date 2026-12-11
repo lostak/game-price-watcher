@@ -236,3 +236,14 @@ test('NFL parlay with indented legs (Nov 29: "  - leg" / "    • reason" read a
   // the header's leg count guards against any future parse/format drift
   assert.match(checkNfl(msgs, S29.replace('10 legs', '11 legs')).join(), /header says 11 legs but 10/);
 });
+
+test('ideawatch: "claude" events are ideas (not app command notes), comment format, already-posted ids skipped', () => {
+  const { isIdea, line, seenIds } = require('../ideawatch');
+  assert.ok(isIdea({ summary: 'claude golf app for league scores' }));
+  assert.ok(isIdea({ summary: 'Claude - HRG client follow-up tool' }));
+  assert.ok(!isIdea({ summary: 'Claude: personal did ski workout' }), 'app → Pocket command notes are not ideas');
+  assert.ok(!isIdea({ summary: 'Claudette birthday' }));
+  assert.strictEqual(line({ id: 'abc123', summary: 'claude  pool  drills app', start: { dateTime: '2026-12-10T08:15:00-07:00' } }),
+    'NEW IDEA: claude pool drills app | 2026-12-10 | event abc123');
+  assert.deepStrictEqual([...seenIds(['NEW IDEA: x | 2026-12-10 | event abc123', 'unrelated', 'NEW IDEA: y | 2026-12-11 | event d_9'])], ['abc123', 'd_9']);
+});

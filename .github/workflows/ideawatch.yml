@@ -1,0 +1,24 @@
+name: ideawatch
+# Every 15 minutes: new Google Calendar events with "claude" in the title → a comment on the
+# "Idea inbox (do not merge)" PR (#3), which Claude watches. See game-price-watcher/ideawatch.js.
+on:
+  schedule:
+    - cron: '2-59/15 * * * *'
+  workflow_dispatch:
+concurrency: { group: ideawatch, cancel-in-progress: false }
+permissions: { contents: read, issues: write, pull-requests: write }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults: { run: { working-directory: game-price-watcher } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          GCAL_SA_KEY: '${{ secrets.GCAL_SA_KEY }}'
+          GCAL_CALENDAR_ID: '${{ secrets.GCAL_CALENDAR_ID }}'
+          GITHUB_TOKEN: '${{ github.token }}'
+          IDEA_PR: '3'
+        run: node ideawatch.js
