@@ -244,7 +244,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T16:56:36.487Z",
+      "at": "2026-12-11T17:01:59.519Z",
       "all": {
         "price": 131,
         "section": "348",
@@ -264,11 +264,11 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T16:56:36.487Z",
+      "at": "2026-12-11T17:01:59.519Z",
       "all": {
-        "price": 69,
-        "section": "314",
-        "row": "9",
+        "price": 67,
+        "section": "364",
+        "row": "7",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/utah-mammoth-at-avalanche-tickets/12-14-2026-denver-co-ball-arena/events/6a5965fb703f529a49c580a6"
       },
@@ -284,7 +284,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T16:56:36.487Z",
+      "at": "2026-12-11T17:01:59.519Z",
       "all": {
         "price": 61,
         "section": "318",
@@ -298,15 +298,15 @@
   "2026-12-18 Avs vs Carolina Hurricanes": {
     "all": {
       "first": 102,
-      "low": 102,
-      "lowDate": "2026-12-04",
+      "low": 96,
+      "lowDate": "2026-12-11",
       "alerted": null
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T16:56:36.487Z",
+      "at": "2026-12-11T17:01:59.519Z",
       "all": {
-        "price": 102,
+        "price": 96,
         "section": "360",
         "row": "12",
         "site": "gametime",
@@ -324,7 +324,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T16:56:36.487Z",
+      "at": "2026-12-11T17:01:59.519Z",
       "all": {
         "price": 94,
         "section": "310",
@@ -349,7 +349,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-11T16:56:36.487Z",
+      "at": "2026-12-11T17:01:59.519Z",
       "all": {
         "price": 308,
         "section": "516",
