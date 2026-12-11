@@ -244,7 +244,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T04:56:46.395Z",
+      "at": "2026-12-11T12:02:59.381Z",
       "all": {
         "price": 131,
         "section": "348",
@@ -264,7 +264,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T04:56:46.395Z",
+      "at": "2026-12-11T12:02:59.381Z",
       "all": {
         "price": 69,
         "section": "314",
@@ -284,7 +284,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T04:56:46.395Z",
+      "at": "2026-12-11T12:02:59.381Z",
       "all": {
         "price": 61,
         "section": "318",
@@ -304,7 +304,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T04:56:46.395Z",
+      "at": "2026-12-11T12:02:59.381Z",
       "all": {
         "price": 102,
         "section": "360",
@@ -324,7 +324,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T04:56:46.395Z",
+      "at": "2026-12-11T12:02:59.381Z",
       "all": {
         "price": 94,
         "section": "310",
@@ -333,6 +333,37 @@
         "url": "https://gametime.co/nhl-hockey/kraken-at-avalanche-tickets/12-20-2026-denver-co-ball-arena/events/6a5965fcc40d169ac9eb4b38"
       },
       "lower": null
+    }
+  },
+  "2026-12-25 Broncos vs Buffalo Bills": {
+    "all": {
+      "first": 287,
+      "low": 287,
+      "lowDate": "2026-12-11",
+      "alerted": null
+    },
+    "lower": {
+      "first": 567,
+      "low": 567,
+      "lowDate": "2026-12-11",
+      "alerted": null
+    },
+    "last": {
+      "at": "2026-12-11T12:02:59.381Z",
+      "all": {
+        "price": 287,
+        "section": "525",
+        "row": "22",
+        "site": "gametime",
+        "url": "https://gametime.co/nfl-football/bills-at-broncos-tickets/12-25-2026-denver-co-empower-field-at-mile-high/events/695c95f0e45849c147385977"
+      },
+      "lower": {
+        "price": 567,
+        "section": "128",
+        "row": "30",
+        "site": "gametime",
+        "url": "https://gametime.co/nfl-football/bills-at-broncos-tickets/12-25-2026-denver-co-empower-field-at-mile-high/events/695c95f0e45849c147385977"
+      }
     }
   }
 }
