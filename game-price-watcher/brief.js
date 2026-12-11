@@ -37,6 +37,23 @@ async function weather() {
 }
 const hourAt = (hourly, when) => hourly.find(h => Date.parse(h.startTime) <= +when && +when < Date.parse(h.endTime));
 
+// Read-once notices (picks reviews, weekly recaps): nothing to do after a couple of days, so instead of listing each
+// one as "overdue" for a month they collapse into a single count line.
+const NOTICE = [[/^Personal: picks review/i, 'picks review'], [/^Personal: (betting|weekly) recap/i, 'weekly recap']];
+const NOTICE_DAYS = 2;
+function personalItems(events, t0, t1) {
+  const items = [], old = {};
+  for (const e of events) {
+    const at = Date.parse(startOf(e)), notice = NOTICE.find(([re]) => re.test(e.summary || ''));
+    if (notice && pings(e) && at < +t0 - (NOTICE_DAYS - 1) * 864e5) { old[notice[1]] = (old[notice[1]] || 0) + 1; continue; }
+    if (/^Personal to-do/i.test(e.summary)) { for (const l of String(e.description || '').split('\n')) if (/^\s*☐/.test(l)) items.push(`${l.trim()} (${fmtD(startOf(e))})`); }
+    else if (pings(e) && at < +t1) items.push(`${String(e.summary).replace(/^Personal:\s*/i, '')} – ${at < +t0 ? (notice ? 'unread since ' : 'overdue since ') + fmtD(startOf(e)) : 'today ' + (e.start.dateTime ? fmtT(startOf(e)) : '')}`.trim());
+  }
+  for (const [k, n] of Object.entries(old)) items.push(`${n} older ${k}${n === 1 ? '' : 's'} unread (open My Life to read or clear them)`);
+  return items;
+}
+if (require.main !== module) { module.exports = { personalItems }; return; }
+
 (async () => {
   if (!cal.ready) { console.log('brief: calendar not configured'); return; }
   let st = {}; try { st = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
@@ -101,11 +118,7 @@ const hourAt = (hourly, when) => hourly.find(h => Date.parse(h.startTime) <= +wh
   // PERSONAL: due today, open to-dos, overdue (last 30 days)
   const recent = await list(localAt(0, 0, -30), t1);
   const personal = recent.filter(e => /^Personal/i.test(e.summary || '') && !done(e) && !SILENT.test(e.summary) && !/^[A-Z0-9]+(-[A-Z0-9]+)+$/.test(String(e.description || '').trim().split('\n').pop().trim()) && !BRIEFY.test(e.summary) && !ALERT.test(e.summary));
-  const items = [];
-  for (const e of personal) {
-    if (/^Personal to-do/i.test(e.summary)) { for (const l of String(e.description || '').split('\n')) if (/^\s*☐/.test(l)) items.push(`${l.trim()} (${fmtD(startOf(e))})`); }
-    else if (pings(e) && Date.parse(startOf(e)) < +t1) items.push(`${String(e.summary).replace(/^Personal:\s*/i, '')} – ${Date.parse(startOf(e)) < +t0 ? 'overdue since ' + fmtD(startOf(e)) : 'today ' + (e.start.dateTime ? fmtT(startOf(e)) : '')}`.trim());
-  }
+  const items = personalItems(personal, t0, t1);
   if (items.length) out.push('PERSONAL:', ...items.slice(0, 15).map(x => '- ' + x));
 
   // DELIVERIES and TRAVEL
