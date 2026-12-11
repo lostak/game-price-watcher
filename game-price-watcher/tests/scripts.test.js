@@ -237,6 +237,21 @@ test('NFL parlay with indented legs (Nov 29: "  - leg" / "    • reason" read a
   assert.match(checkNfl(msgs, S29.replace('10 legs', '11 legs')).join(), /header says 11 legs but 10/);
 });
 
+// Pool focus and ski workout sat on "1 of 6" for weeks because they only moved on a spoken "practiced pool" /
+// "did ski workout". After two showings of the same focus they now advance by themselves.
+test('rotations auto-advance after two unlogged showings, and a logged session resets the count', () => {
+  const { pick, shown, setCounter } = require('../rotations');
+  let rot;
+  const day = (logN) => { const p = pick(rot, logN); rot = shown(rot, p.n); return p; };
+  assert.deepStrictEqual(day(1), { n: 1, advanced: false });   // night 1
+  assert.deepStrictEqual(day(1), { n: 1, advanced: false });   // night 2
+  assert.deepStrictEqual(day(1), { n: 2, advanced: true });    // night 3: moves on
+  assert.deepStrictEqual(day(2), { n: 2, advanced: false });   // the log now says 2
+  assert.deepStrictEqual(day(3), { n: 3, advanced: false });   // he logged it: count starts over
+  rot = { n: 6, shows: 2 };
+  assert.deepStrictEqual(pick(rot, 6), { n: 1, advanced: true }, 'wraps from 6 to 1');
+  assert.strictEqual(setCounter('POOL-DAY: 1\nPOOL-NIGHTS: any', 'POOL-DAY:', 2), 'POOL-DAY: 2\nPOOL-NIGHTS: any');
+  assert.strictEqual(setCounter('2026-12-01: practiced', 'SKI-DAY:', 3), 'SKI-DAY: 3\n2026-12-01: practiced');
 // The morning brief's PERSONAL section filled up with ~13 "picks review – <date> – overdue" lines going back weeks.
 test('brief: old picks reviews and recaps collapse into one count line; real to-dos stay', () => {
   const { personalItems } = require('../brief');
