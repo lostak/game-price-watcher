@@ -13,7 +13,6 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('playwright');
 const Teams = require('./teams');   // every NBA/NFL/NHL team: manual watches can be any game, home or away
 const Mutes = require('./mutes');   // "stop Nuggets" / "stop all" silence the automatic games too
 const { findGame } = require('./gt');
@@ -276,11 +275,14 @@ function judge(tier, price, target, now) {
   return { kind: 'drop', why };
 }
 async function launch() {
+  const { chromium } = require('playwright');   // loaded here so the pure helpers above can be tested without a browser
   const args = ['--disable-blink-features=AutomationControlled'];
   const headless = process.env.HEADFUL !== '1';                                    // the workflow runs under xvfb so a real (headed) Chrome can be used
   try { return await chromium.launch({ channel: 'chrome', args, headless }); }     // GitHub runners ship Google Chrome
   catch (e) { dbg('system Chrome not available (' + e.message.split('\n')[0] + '), using Playwright Chromium'); return chromium.launch({ args, headless }); }
 }
+
+if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, extractListings, seatsFour, isLower, judge, CFG }; return; }
 
 (async () => {
   const today = localDate(), until = addDays(today, CFG.daysAhead || 14), nowIso = new Date().toISOString();

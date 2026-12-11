@@ -275,3 +275,45 @@ test('brief: old picks reviews and recaps collapse into one count line; real to-
   assert.ok(items.includes('1 older weekly recap unread (open My Life to read or clear them)'));
   assert.ok(items.includes('2 older powder mornings unread (open My Life to read or clear them)'));
 });
+
+// Ticket watcher (watch.js): URL parsing, listing extraction, seat filters and the drop/follow alert rules.
+test('watch: TickPick and SeatGeek event URLs parse to home games only', () => {
+  const W = require('../watch');
+  const nuggets = { homeSlug: 'denver-nuggets' };
+  const tp = W.parseTickPick('https://www.tickpick.com/buy-denver-nuggets-vs-phoenix-suns-tickets-ball-arena-11-20-26-7pm/6512345/?q=4', nuggets);
+  assert.deepStrictEqual({ ...tp, tickpick: undefined }, { opponent: 'Phoenix Suns', date: '2026-11-20', time: '19:00', tickpick: undefined });
+  assert.ok(!tp.tickpick.includes('?'), 'query string dropped');
+  assert.strictEqual(W.parseTickPick('/buy-phoenix-suns-vs-denver-nuggets-tickets-footprint-center-11-22-26-1230pm/6512399/', nuggets), null, 'away game skipped');
+  const sg = W.parseSeatGeek('/phoenix-suns-at-denver-nuggets-tickets/12-5-2026-denver-colorado-ball-arena/nba/17123456', nuggets);
+  assert.strictEqual(sg.opponent, 'Phoenix Suns'); assert.strictEqual(sg.date, '2026-12-05');
+  assert.strictEqual(W.parseSeatGeek('/denver-nuggets-at-phoenix-suns-tickets/12-7-2026-phoenix-az/nba/1', nuggets), null);
+});
+
+test('watch: listings are pulled out of nested JSON; 4-seat and lower-bowl filters', () => {
+  const W = require('../watch');
+  const ls = W.extractListings({ data: { listings: [{ pf: 120, sn: '112', r: 'K', q: 6, sp: [2, 4, 6] }, { price: '80.50', section: 'Upper 334', quantity: 2 }, { name: 'not a listing', price: 10 }] } });
+  assert.strictEqual(ls.length, 2);
+  assert.strictEqual(ls[1].price, 80.5);
+  assert.ok(W.seatsFour(ls[0]), 'splits include 4');
+  assert.ok(!W.seatsFour(ls[1]), 'only 2 seats');
+  assert.ok(!W.seatsFour({ splits: [2, 6], qty: 8 }), "can't buy exactly 4");
+  const team = {};
+  assert.ok(W.isLower('Section 112', team)); assert.ok(!W.isLower('334', team));
+  assert.ok(!W.isLower('Club 120', team), 'premium sections never count as lower bowl');
+  assert.ok(W.isLower('Lower Level Sideline', team)); assert.ok(W.isLower('208', { lowerBowl: { min: 100, max: 249 } }));
+});
+
+test('watch: first price sets the baseline, a 20% drop or target alerts once, then only real moves', () => {
+  const { judge } = require('../watch');
+  const t = {};
+  assert.strictEqual(judge(t, 200, null, 'd1'), null, 'first sighting is the baseline');
+  assert.strictEqual(judge(t, 190, null, 'd2'), null, '5% is not a drop');
+  const a = judge(t, 150, null, 'd3');
+  assert.strictEqual(a.kind, 'drop'); assert.match(a.why, /21% below the \$190 low/);
+  assert.strictEqual(judge(t, 152, null, 'd4'), null, 'wobble under 3% stays quiet');
+  const u = judge(t, 130, null, 'd5');
+  assert.strictEqual(u.kind, 'update'); assert.match(u.why, /down from \$150/);
+  assert.match(judge(t, 160, null, 'd6').why, /up from \$130/);
+  const t2 = {}; judge(t2, 300, 250, 'd1');
+  assert.match(judge(t2, 249, 250, 'd2').why, /at or under your \$250 target/);
+});
