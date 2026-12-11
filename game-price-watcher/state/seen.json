@@ -244,7 +244,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T19:05:58.324Z",
+      "at": "2026-12-11T19:10:59.942Z",
       "all": {
         "price": 163,
         "section": "318",
@@ -264,7 +264,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T19:05:58.324Z",
+      "at": "2026-12-11T19:10:59.942Z",
       "all": {
         "price": 67,
         "section": "320",
@@ -284,7 +284,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T19:05:58.324Z",
+      "at": "2026-12-11T19:10:59.942Z",
       "all": {
         "price": 61,
         "section": "318",
@@ -298,17 +298,17 @@
   "2026-12-18 Avs vs Carolina Hurricanes": {
     "all": {
       "first": 102,
-      "low": 96,
+      "low": 95,
       "lowDate": "2026-12-11",
       "alerted": null
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T19:05:58.324Z",
+      "at": "2026-12-11T19:10:59.942Z",
       "all": {
-        "price": 96,
-        "section": "360",
-        "row": "12",
+        "price": 95,
+        "section": "350",
+        "row": "8",
         "site": "gametime",
         "url": "https://gametime.co/nhl-hockey/hurricanes-at-avalanche-tickets/12-18-2026-denver-co-ball-arena/events/6a5965fb0a5557225e5cb246"
       },
@@ -324,7 +324,7 @@
     },
     "lower": {},
     "last": {
-      "at": "2026-12-11T19:05:58.324Z",
+      "at": "2026-12-11T19:10:59.942Z",
       "all": {
         "price": 96,
         "section": "364",
@@ -349,7 +349,7 @@
       "alerted": null
     },
     "last": {
-      "at": "2026-12-11T19:05:58.324Z",
+      "at": "2026-12-11T19:10:59.942Z",
       "all": {
         "price": 308,
         "section": "516",
