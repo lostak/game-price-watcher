@@ -252,6 +252,8 @@ test('rotations auto-advance after two unlogged showings, and a logged session r
   assert.deepStrictEqual(pick(rot, 6), { n: 1, advanced: true }, 'wraps from 6 to 1');
   assert.strictEqual(setCounter('POOL-DAY: 1\nPOOL-NIGHTS: any', 'POOL-DAY:', 2), 'POOL-DAY: 2\nPOOL-NIGHTS: any');
   assert.strictEqual(setCounter('2026-12-01: practiced', 'SKI-DAY:', 3), 'SKI-DAY: 3\n2026-12-01: practiced');
+});
+
 // The morning brief's PERSONAL section filled up with ~13 "picks review – <date> – overdue" lines going back weeks.
 test('brief: old picks reviews and recaps collapse into one count line; real to-dos stay', () => {
   const { personalItems } = require('../brief');
