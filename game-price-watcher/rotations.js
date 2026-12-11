@@ -38,6 +38,23 @@ const dayEvents = async (from, to) => (await cal.api('GET', '/events', null, { t
 const sessions = desc => String(desc || '').split('\n').filter(l => /^\d{4}-\d{2}-\d{2}: /.test(l));
 const counter = (desc, key) => parseInt((String(desc || '').match(new RegExp(`^${key}\\s*(\\d+)`, 'm')) || [])[1], 10) || 1;
 
+// Auto-advance: a focus that has been shown twice without being logged moves on by itself, so the rotation can't sit
+// on 1 of 6 when "practiced pool" / "did ski workout" never gets said. `prev` is { n, shows } from the state file.
+const AUTO_AFTER = 2;
+function pick(prev, logN) {
+  if (prev && prev.n === logN && prev.shows >= AUTO_AFTER) return { n: logN % 6 + 1, advanced: true };
+  return { n: logN, advanced: false };
+}
+const shown = (prev, n) => ({ n, shows: prev && prev.n === n ? prev.shows + 1 : 1 });
+// write the counter back to the log so the apps and the Pocket processor see the same number
+function setCounter(desc, key, n) {
+  const d = String(desc || ''), re = new RegExp(`^${key}\\s*\\d+.*$`, 'm');
+  return re.test(d) ? d.replace(re, `${key} ${n}`) : `${key} ${n}\n${d}`;
+}
+async function advanceLog(log, key, n) {
+  if (log) await cal.patch(log.id, { description: setCounter(log.description, key, n) });
+}
+
 async function upsert(title, prefix, description, when) {
   const today = await dayEvents(localAt(0, 0), localAt(0, 0, 1));
   const ex = today.find(e => (e.summary || '').startsWith(prefix));
@@ -50,14 +67,17 @@ async function pool() {
   const nights = (String(log?.description || '').match(/^POOL-NIGHTS:\s*(.+)$/m) || [])[1];
   const wd = new Date().toLocaleDateString('en-US', { timeZone: cal.TZ, weekday: 'short' });
   if (nights && !/any/i.test(nights) && !new RegExp(`\\b${wd}`, 'i').test(nights)) return 'Not a pool night.';
-  const n = Math.min(Math.max(counter(log?.description, 'POOL-DAY:'), 1), 6), [name, cue, warm, game] = POOL[n - 1];
+  const logN = Math.min(Math.max(counter(log?.description, 'POOL-DAY:'), 1), 6), p = pick(rot.pool, logN), n = p.n;
+  if (p.advanced) await advanceLog(log, 'POOL-DAY:', n);
+  rot.pool = shown(rot.pool, n);
+  const [name, cue, warm, game] = POOL[n - 1];
   const last = sessions(log?.description).pop();
   const desc = [`FOCUS ${n} OF 6: ${name}`, `CUE: ${cue}`, `WARM-UP (if the table's free): ${warm}`, `GAME CHALLENGE: ${game}`,
-    `AFTER: say "personal practiced pool" into Pocket (or reply here in Discord) to move to the next focus. Add your numbers if you have them: games won/played, makeable misses, leaves called within a foot, breaks with a ball made.`,
+    `AFTER: say "personal practiced pool" into Pocket (or reply here in Discord) to move to the next focus (it moves on by itself after ${AUTO_AFTER} nights). Add your numbers if you have them: games won/played, makeable misses, leaves called within a foot, breaks with a ball made.`,
     last ? `LAST SESSION: ${last.replace(/\s*\(Pocket ID:[^)]*\)/, '')}` : null,
     'Set your nights: "personal pool nights Tue Thu" (or "any").', 'Full plan: 8-Ball Improvement Plan doc.'].filter(Boolean).join('\n');
   await upsert(`Personal: pool focus – ${cap(name)}`, 'Personal: pool focus', desc, at(17, 0));
-  return `Pool focus ${n} of 6: ${cap(name)}.`;
+  return `Pool focus ${n} of 6: ${cap(name)}${p.advanced ? ' (auto-advanced)' : ''}.`;
 }
 
 async function ski() {
@@ -66,11 +86,13 @@ async function ski() {
   const silent = e => e.reminders && !e.reminders.useDefault && !(e.reminders.overrides || []).length;
   if (tonight.some(e => e.start?.dateTime && !/^(✅\s*)?(Personal|Price watch|Show watch|Claude)/i.test(e.summary || '') && e.transparency !== 'transparent' && !silent(e))) return 'Busy tonight – skipped.';
   const log = await cal.findByTitle('Personal: ski workout log', 'ski workout log', { back: 365, ahead: 2 });
-  let n = Math.min(Math.max(counter(log?.description, 'SKI-DAY:'), 1), 6);
+  const logN = Math.min(Math.max(counter(log?.description, 'SKI-DAY:'), 1), 6);
   const S = sessions(log?.description).length, last = sessions(log?.description).pop();
   const tomorrow = await dayEvents(localAt(0, 0, 1), localAt(0, 0, 2));
   const skiTomorrow = tomorrow.some(e => /\b(ski|skiing|powder day|powder alert|winter park|copper|a-basin|arapahoe|eldora|steamboat|aspen|snowmass|vail|breck|keystone|loveland|beaver creek)\b/i.test(`${e.summary} ${e.location || ''}`) && !/ski workout|ski weekend outlook|ski season log/i.test(e.summary || ''));
-  if (skiTomorrow) n = 6;
+  let n = logN, advanced = false;
+  if (skiTomorrow) n = 6;   // mobility night: doesn't count toward the rotation or the auto-advance
+  else { const p = pick(rot.ski, logN); n = p.n; advanced = p.advanced; if (advanced) await advanceLog(log, 'SKI-DAY:', n); rot.ski = shown(rot.ski, n); }
   const [name, moves] = SKI[n - 1];
   const lvl = n === 6 ? '40 s holds, slow' : S >= 24 ? '50 s on / 10 s rest, pause at the bottom of squats and lunges' : S >= 12 ? '45 s on / 15 s rest' : '40 s on / 20 s rest';
   const levelUp = n !== 6 && (S === 12 || S === 24);
@@ -79,18 +101,21 @@ async function ski() {
     'WARM-UP 2 min: march in place, arm circles, good mornings, easy squats (30 s each)',
     `CIRCUIT 11 min: ${moves} – ${lvl}, ~3 rounds`,
     "COOL-DOWN 2 min: quad stretch, hamstring stretch, hip flexor lunge stretch, child's pose",
-    'DONE? Say "personal did ski workout" into Pocket or reply here in Discord (or "personal ski workout, repeat" to do it again).',
+    `DONE? Say "personal did ski workout" into Pocket or reply here in Discord (or "personal ski workout, repeat" to do it again). Not logged after ${AUTO_AFTER} nights, it moves on by itself.`,
     `${last ? `LAST: ${last.replace(/\s*\(Pocket ID:[^)]*\)/, '')} · ` : ''}Sessions logged: ${S}`, 'Full plan: Ski Fitness Rotation doc.'].filter(Boolean).join('\n');
   await upsert(`Personal: ski workout – ${cap(name)}`, 'Personal: ski workout –', desc, at(20, 0));
-  return `Ski workout ${n} of 6: ${cap(name)} (${lvl.split(',')[0]}).`;
+  return `Ski workout ${n} of 6: ${cap(name)} (${lvl.split(',')[0]})${advanced ? ' (auto-advanced)' : ''}.`;
 }
 
+let rot = {};   // { pool: { n, shows }, ski: { n, shows } }, kept in the state file under "rot"
+if (require.main !== module) { module.exports = { pick, shown, setCounter, AUTO_AFTER }; return; }
 (async () => {
   if (!cal.ready) { console.log('rotations: calendar not configured'); return; }
   let st = {}; try { st = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
   const today = cal.todayLocal();
   if (st[which] === today) { console.log(`${which}: already done today`); return; }
+  rot = st.rot || {};
   const out = which === 'pool' ? await pool() : which === 'ski' ? await ski() : (() => { throw new Error('usage: node rotations.js pool|ski'); })();
   console.log(out);
-  st[which] = today; fs.mkdirSync('state', { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(st));
+  st[which] = today; st.rot = rot; fs.mkdirSync('state', { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(st));
 })().catch(e => { console.error('rotations:', e.message); process.exit(1); });
