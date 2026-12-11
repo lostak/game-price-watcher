@@ -265,10 +265,13 @@ test('brief: old picks reviews and recaps collapse into one count line; real to-
     ev('Personal: betting recap – week of Nov 30', '2026-12-06T02:00:00Z'),
     ev('Personal: picks review – Dec 10', '2026-12-10T16:00:00Z'),      // yesterday: still listed
     ev('Personal: renew registration', '2026-11-20T16:00:00Z'),          // a real task: still overdue
+    ev('Personal: Powder morning – Steamboat', '2026-12-03T13:00:00Z'),
+    ev('Personal: Powder morning – Steamboat', '2026-12-05T13:00:00Z'),
   ], t0, t1);
-  assert.strictEqual(items.length, 4);
+  assert.strictEqual(items.length, 5);
   assert.ok(items.some(x => /^picks review – Dec 10 – unread since/.test(x)));
   assert.ok(items.some(x => /^renew registration – overdue since/.test(x)));
   assert.ok(items.includes('2 older picks reviews unread (open My Life to read or clear them)'));
   assert.ok(items.includes('1 older weekly recap unread (open My Life to read or clear them)'));
+  assert.ok(items.includes('2 older powder mornings unread (open My Life to read or clear them)'));
 });
