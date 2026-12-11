@@ -18,6 +18,7 @@ const Mutes = require('./mutes');   // "stop Nuggets" / "stop all" silence the a
 const { findGame } = require('./gt');
 const { renderCharts } = require('./charts');   // price-history PNGs attached to Discord posts
 const Elsewhere = require('./elsewhere');   // hourly "from" prices on TickPick/SeatGeek/Vivid (single tickets) for comparison + charts
+const { lowNote } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" from the game's own price history
 const gcal = require('./gcal');   // Bradley's calendar: TEAMS from "Personal: life settings", manual games from "Personal: ticket watch", log + alert events
 
 const DRY = process.argv.includes('--dry');
@@ -399,7 +400,8 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
         block.push(`*${a.g.team} vs ${a.g.opponent} ${when} – ${money(a.val.price)}/ticket for ${QTY} (${money(a.val.price * QTY)}) ${a.tier === 'lower' ? 'lower bowl' : 'anywhere'} – sec ${a.val.section}${a.val.row ? ' row ' + a.val.row : ''} on ${a.val.site === 'tickpick' ? 'TickPick (all-in)' : a.val.site === 'gametime' ? 'Gametime (all-in)' : a.val.site}*`);
         block.push(a.val.url);
         if (ewLine(a.g)) block.push(ewLine(a.g));
-        block.push(`${a.why}${a.other ? `; ${a.tier === 'lower' ? 'anywhere' : 'lower bowl'} ${money(a.other.price)} (${a.other.site} sec ${a.other.section})` : ''}`);
+        const ln = lowNote(hist[gameKey(a.g)], a.tier === 'lower' ? 2 : 1, a.val.price);
+        block.push(`${a.why}${ln ? ' · ' + ln : ''}${a.other ? `; ${a.tier === 'lower' ? 'anywhere' : 'lower bowl'} ${money(a.other.price)} (${a.other.site} sec ${a.other.section})` : ''}`);
         if (asked(a.g)) mine.push({ g: a.g, text: block.join('\n') }); else lines.push(...block);
       }
       lines.push('Prices move – confirm before buying.');
@@ -437,8 +439,9 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
         const key = `${g.date} ${g.team} vs ${g.opponent}`, st = seen[key] || {}, l = st.last || {};
         const p = prev[key] || {};
         cur[key] = { all: l.all && l.all.price, lower: l.lower && l.lower.price };
-        const anyTxt = l.all ? money(l.all.price) + ' anywhere (sec ' + l.all.section + ')' + arrow(l.all.price, p.all) : 'n/a';
-        const lowTxt = l.lower ? money(l.lower.price) + ' lower bowl (sec ' + l.lower.section + ')' + arrow(l.lower.price, p.lower) : 'lower bowl n/a';
+        const note = (i, v) => { const n = v ? lowNote(hist[key], i, v.price) : ''; return !n ? '' : n.startsWith('⭐') ? ' ' + n : ' – ' + n; };
+        const anyTxt = l.all ? money(l.all.price) + ' anywhere (sec ' + l.all.section + ')' + arrow(l.all.price, p.all) + note(1, l.all) : 'n/a';
+        const lowTxt = l.lower ? money(l.lower.price) + ' lower bowl (sec ' + l.lower.section + ')' + arrow(l.lower.price, p.lower) + note(2, l.lower) : 'lower bowl n/a';
         const tgtTxt = g.target ? [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(' / ') : '';
         const ewMin = Elsewhere.lowest(EW.games[key]);
         if (asked(g)) mine.push({ g, text: [`*${niceDate(g.date)} ${g.team} vs ${g.opponent}*`, '🔵 ' + anyTxt, '🟠 ' + lowTxt, ewLine(g) && '🟢 ' + ewLine(g), tgtTxt && '🎯 target ' + tgtTxt].filter(Boolean).join('\n') });

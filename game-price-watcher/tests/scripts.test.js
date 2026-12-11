@@ -428,3 +428,40 @@ test('http: Gametime calls retry 429/5xx and network errors with backoff, but no
   r = await run([{ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } }]);
   assert.strictEqual(r.calls, 1); assert.match(r.error.message, /non-JSON reply/, 'an HTML error page fails clearly, no retries');
 });
+
+// "Is this a good price?" – each price on the board, the alerts and "watch list" says where it sits in the game's own history.
+test('lows: "⭐ lowest yet" at a new low, else the low and the day it was seen; quiet with no history or a flat price', () => {
+  const { lowNote } = require('../lows');
+  const at = s => Math.floor(Date.parse(s) / 1000), now = at('2026-12-11T20:00:00Z');   // Dec 11, 1 PM Denver
+  const h = [[at('2026-12-08T19:00:00Z'), 120, 210, 95], [at('2026-12-09T19:00:00Z'), 98, 200, null], [at('2026-12-10T03:00:00Z'), 98, 190, 90],   // Dec 9 evening, Denver
+    [at('2026-12-10T19:00:00Z'), 110, 185, 92], [at('2026-12-11T19:00:00Z'), 104, 180, 92]];
+  assert.strictEqual(lowNote(h, 1, 104.4, { now }), 'low $98 Dec 9', 'last day the low was seen, in Denver time');
+  assert.strictEqual(lowNote(h, 2, 180, { now }), '⭐ lowest yet');
+  assert.strictEqual(lowNote(h, 2, 175, { now }), '⭐ lowest yet', 'under every point so far');
+  assert.strictEqual(lowNote(h, 3, 92, { now }), 'low $90 Dec 9', 'null points skipped');
+  assert.strictEqual(lowNote([...h, [at('2026-12-11T16:00:00Z'), 90, null, null]], 1, 104, { now }), 'low $90 earlier today');
+  assert.strictEqual(lowNote([[now, 100, null]], 1, 100, { now }), '', 'one reading is no history');
+  assert.strictEqual(lowNote([[now - 3600, 100], [now, 100]], 1, 100, { now }), '', 'never moved');
+  for (const bad of [undefined, null, [], [null, 'x', [1]]]) assert.strictEqual(lowNote(bad, 1, 100, { now }), '', 'odd history never throws');
+  assert.strictEqual(lowNote(h, 1, null, { now }), '', 'no price today');
+});
+
+test('ticket commands: "watch list" shows each price with its low, from synthetic state', () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-list-'));
+  try {
+    const day = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    const mine = `${day(20)} Lakers vs Boston Celtics`, auto = `${day(3)} Nuggets vs Phoenix Suns`, t = Math.floor(Date.now() / 1000);
+    fs.mkdirSync(path.join(dir, 'state'));
+    fs.writeFileSync(path.join(dir, 'wants.json'), JSON.stringify({ games: [{ team: 'Lakers', opponent: 'Boston Celtics', date: day(20), target: { all: 150 } }] }));
+    fs.writeFileSync(path.join(dir, 'state/games.json'), JSON.stringify({ games: [{ team: 'Nuggets', opponent: 'Phoenix Suns', date: day(3) }] }));
+    fs.writeFileSync(path.join(dir, 'state/seen.json'), JSON.stringify({
+      [mine]: { last: { all: { price: 180 }, lower: { price: 260 } } }, [auto]: { last: { all: { price: 72 } } } }));
+    fs.writeFileSync(path.join(dir, 'state/history.json'), JSON.stringify({
+      [mine]: [[t - 2 * 86400, 200, 300], [t - 86400, 165, 280], [t - 60, 180, 260]], [auto]: [[t - 86400, 90, null], [t - 60, 72, null]] }));
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'commands.js'), '--text', 'watch list'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: '' } });
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Lakers vs Boston Celtics – \$180 anywhere \(low \$165 \w{3} \d+\) \/ \$260 lower \(⭐ lowest yet\) \(target \$150\)/);
+    assert.match(r.stdout, /Nuggets vs Phoenix Suns – \$72 anywhere \(⭐ lowest yet\)/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
