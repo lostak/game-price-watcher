@@ -1,6 +1,6 @@
 {
   "2026-12-12 Avs vs Washington Capitals": {
-    "all": 135,
+    "all": 131,
     "lower": null
   },
   "2026-12-14 Avs vs Utah Mammoth": {
@@ -12,12 +12,16 @@
     "lower": null
   },
   "2026-12-18 Avs vs Carolina Hurricanes": {
-    "all": 104,
+    "all": 102,
     "lower": null
   },
   "2026-12-20 Avs vs Seattle Kraken": {
     "all": 94,
     "lower": null
   },
-  "_date": "2026-12-10"
+  "2026-12-25 Broncos vs Buffalo Bills": {
+    "all": 308,
+    "lower": 567
+  },
+  "_date": "2026-12-11"
 }
