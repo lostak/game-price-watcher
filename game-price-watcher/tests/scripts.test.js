@@ -317,3 +317,61 @@ test('watch: first price sets the baseline, a 20% drop or target alerts once, th
   const t2 = {}; judge(t2, 300, 250, 'd1');
   assert.match(judge(t2, 249, 250, 'd2').why, /at or under your \$250 target/);
 });
+
+// Gametime (the watcher's main price source): synthetic API replies, never real account or calendar data.
+test('watch: Gametime listings → cheapest 4-together anywhere and lower bowl; parking, suites and standing room dropped', () => {
+  const W = require('../watch');
+  const L = (cents, section, extra = {}) => ({ price: { total: cents }, section, row: 'A', lots: [2, 4], ...extra });
+  const reply = { listings: [
+    L(4500, 'Parking Lot C'), L(5000, '301', { section_group: 'Loge Box' }), L(5200, '336', { row: 'SRO' }), L(5400, '338', { disclosures: ['Standing room only'] }),
+    L(6000, '330', { lots: [2] }),              // can't buy 4 together
+    L(7150, '334', { row: '12' }), L(15000, '112'), L(9900, 'Club 120'), L(16000, '104', { price: { prefee: 16000 } }), L(0, '101'),
+  ] };
+  const r = W.gametimeBest(reply, {});
+  assert.deepStrictEqual(r.all, { price: 71.5, section: '334', row: '12' }, 'cents become dollars; junk seats skipped');
+  assert.deepStrictEqual(r.lower, { price: 150, section: '112', row: 'A' }, 'club 120 is not lower bowl');
+  assert.strictEqual(r.count, 4);
+  const noLots = W.gametimeBest({ listings: [{ price: { total: 8000 }, section: '220', seats: [1, 2] }] }, {});
+  assert.strictEqual(noLots.all.price, 80, 'no lot info: the quantity=4 query already filtered, so keep the listing');
+  assert.deepStrictEqual(W.gametimeBest({ listings: [] }, {}), { count: 0, all: null, lower: null });
+  assert.deepStrictEqual(W.gametimeBest({}, {}), { count: 0, all: null, lower: null }, 'a reshaped reply never throws');
+});
+
+test('watch: Gametime schedule pages → home games only, venue from the venues list, odd events skipped', () => {
+  const W = require('../watch');
+  const team = { name: 'Nuggets', full: 'Denver Nuggets', venue: 'Ball Arena' };
+  const page = { venues: [{ id: 'v1', name: 'Ball Arena' }, { id: 'v2', name: 'Footprint Center' }], events: [
+    { event: { id: 'e1', name: 'NBA: Phoenix Suns at Denver Nuggets', datetime_local: '2026-11-20T19:00:00', venue_id: 'v1', seo_url: 'https://gametime.co/e1' } },
+    { event: { id: 'e2', name: 'Denver Nuggets at Phoenix Suns', datetime_local: '2026-11-22T12:30:00', venue_id: 'v2' } },
+    { id: 'e3', name: 'Los Angeles Lakers at Denver Nuggets', datetime_local: '2026-12-01T20:00:00', venue_id: 'v1' },
+    { event: { id: 'e4', name: 'Utah Jazz at Denver Nuggets' }, venue: { name: 'Ball Arena' } },    // no date yet: skipped, not a crash
+  ] };
+  const g = W.parseGtHomeEvents(page, team);
+  assert.deepStrictEqual(g.map(x => [x.opponent, x.date, x.time, x.venue]), [['Phoenix Suns', '2026-11-20', '19:00', 'Ball Arena'], ['Los Angeles Lakers', '2026-12-01', '20:00', 'Ball Arena']]);
+  assert.strictEqual(g[0].gametimeId, 'e1'); assert.strictEqual(g[0].team, 'Nuggets');
+  assert.deepStrictEqual(W.parseGtHomeEvents({}, team), [], 'empty or reshaped page');
+});
+
+test('http: Gametime calls retry 429/5xx and network errors with backoff, but not 404', async () => {
+  const { fetchJson } = require('../http');
+  const reply = (status, body, headers = {}) => ({ ok: status >= 200 && status < 300, status, json: async () => body, headers: { get: k => headers[k.toLowerCase()] ?? null } });
+  const run = async (seq, extra = {}) => {
+    const calls = [], waits = [];
+    const fetchImpl = async url => { calls.push(url); const x = seq[Math.min(calls.length - 1, seq.length - 1)]; if (x instanceof Error) throw x; return x; };
+    let result, error;
+    try { result = await fetchJson('https://api.example.test/x', {}, { fetchImpl, wait: async ms => { waits.push(ms); }, label: 'gametime', ...extra }); } catch (e) { error = e; }
+    return { calls: calls.length, waits, result, error };
+  };
+  let r = await run([reply(503), reply(502), reply(200, { ok: 1 })]);
+  assert.deepStrictEqual([r.calls, r.waits, r.result], [3, [1000, 2000], { ok: 1 }], 'two 5xx then success');
+  r = await run([reply(404)]);
+  assert.strictEqual(r.calls, 1, '404 is not retried'); assert.match(r.error.message, /gametime 404/);
+  r = await run([reply(429, null, { 'retry-after': '3' }), reply(200, [])]);
+  assert.deepStrictEqual(r.waits, [3000], 'Retry-After is honored');
+  r = await run([new TypeError('fetch failed')]);
+  assert.strictEqual(r.calls, 3); assert.match(r.error.message, /fetch failed/, 'gives up after 3 tries with the real reason');
+  r = await run([Object.assign(new Error('aborted'), { name: 'TimeoutError' })], { tries: 2, timeoutMs: 5000 });
+  assert.strictEqual(r.calls, 2); assert.match(r.error.message, /gametime timed out after 5s/);
+  r = await run([{ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected token <'); } }]);
+  assert.strictEqual(r.calls, 1); assert.match(r.error.message, /non-JSON reply/, 'an HTML error page fails clearly, no retries');
+});

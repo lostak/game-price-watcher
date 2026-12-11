@@ -93,40 +93,54 @@ async function discoverTeam(browser, team) {
 
 // ---------- Gametime (mobile.gametime.co, open JSON API: schedule + listings with section/row/all-in price) ----------
 const GT = 'https://mobile.gametime.co/v1';
-async function gtJson(url) { const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } }); if (!r.ok) throw new Error(`gametime ${r.status} ${url.slice(0, 80)}`); return r.json(); }
+const { fetchJson } = require('./http');   // timeout + retries on 429/5xx/network errors
+const gtJson = url => fetchJson(url, { 'User-Agent': UA, Accept: 'application/json' }, { label: 'gametime', log: m => console.log('  ' + m) });
+/** One page of Gametime's /events reply → this team's home games (away games, and names that aren't "X at Y", are skipped). */
+function parseGtHomeEvents(j, team) {
+  const out = [];
+  const venues = Object.fromEntries(((j && j.venues) || []).map(v => [v.id, v]));
+  for (const e of (j && j.events) || []) {
+    const x = e.event || e, venue = (e.venue && e.venue.name) || (venues[x.venue_id] || {}).name || '';
+    if (!x.datetime_local) continue;
+    const m = (x.name || '').match(/^(?:.*?:\s*|.*? - )?(.+?) at (.+)$/i);
+    const full = (team.full || '').toLowerCase();
+    const home = m && full ? m[2].toLowerCase().includes(full) : team.venue && venue && venue.toLowerCase().includes(team.venue.toLowerCase().split(' ')[0]);
+    if (!home) continue;
+    const opponent = m ? m[1].trim() : (x.name || '').replace(new RegExp(team.full || 'denver nuggets|colorado avalanche|denver broncos', 'i'), '').replace(/\b(at|vs\.?)\b/i, '').trim();
+    out.push({ team: team.name, venue, opponent, date: x.datetime_local.slice(0, 10), time: x.datetime_local.slice(11, 16), gametimeId: x.id, gametime: x.seo_url, name: x.name });
+  }
+  return out;
+}
 async function gtHomeGames(team) {
   if (!team.gametime) return [];
   const out = [];
   for (let page = 1; page <= 3; page++) {
     const j = await gtJson(`${GT}/events?performer_slug=${team.gametime}&page=${page}&per_page=50`);
-    const venues = Object.fromEntries((j.venues || []).map(v => [v.id, v]));
-    for (const e of j.events || []) {
-      const x = e.event || e, venue = (e.venue && e.venue.name) || (venues[x.venue_id] || {}).name || '';
-      const m = (x.name || '').match(/^(?:.*?:\s*|.*? - )?(.+?) at (.+)$/i);
-      const full = (team.full || '').toLowerCase();
-      const home = m && full ? m[2].toLowerCase().includes(full) : team.venue && venue && venue.toLowerCase().includes(team.venue.toLowerCase().split(' ')[0]);
-      if (!home) continue;
-      const opponent = m ? m[1].trim() : (x.name || '').replace(new RegExp(team.full || 'denver nuggets|colorado avalanche|denver broncos', 'i'), '').replace(/\b(at|vs\.?)\b/i, '').trim();
-      out.push({ team: team.name, venue, opponent, date: x.datetime_local.slice(0, 10), time: x.datetime_local.slice(11, 16), gametimeId: x.id, gametime: x.seo_url, name: x.name });
-    }
+    out.push(...parseGtHomeEvents(j, team));
     if (!j.more) break;
   }
   return out;
+}
+/** Gametime /listings reply → { count, all, lower }: the cheapest real seats for QTY together anywhere and in the lower bowl.
+ *  Prices are all-in cents; parking, suites, loge, hospitality and standing-room listings are dropped. */
+function gametimeBest(j, team) {
+  const ls = ((j && j.listings) || []).map(l => ({ price: (l.price && (l.price.total || l.price.prefee) || 0) / 100, section: String(l.section || ''), row: l.row, group: l.section_group, lots: l.lots || [], seats: (l.seats || []).length, raw: l }))
+    .filter(l => l.price > 0 && !/parking|suite|loge|hospitality/i.test(l.section + ' ' + (l.group || '')) && !/sro|standing/i.test(String(l.row || '') + ' ' + ((l.raw.disclosures || []).join(' '))));
+  const four = ls.filter(l => l.lots.includes(QTY) || (!l.lots.length && l.seats >= QTY));
+  const pool = four.length ? four : ls;                                   // if lots are absent the API already filtered by quantity
+  const cheapest = arr => arr.length ? arr.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+  const lower = cheapest(pool.filter(l => isLower(l.section, team)));           // lower bowl = the venue's 100-level sections only
+  const any = cheapest(pool);
+  return { count: pool.length, all: any && { price: any.price, section: any.section, row: any.row }, lower: lower && { price: lower.price, section: lower.section, row: lower.row } };
 }
 async function readGametime(game, team) {
   if (!game.gametimeId) return null;
   try {
     const j = await gtJson(`${GT}/listings?event_id=${game.gametimeId}&quantity=${QTY}`);
-    const ls = (j.listings || []).map(l => ({ price: (l.price && (l.price.total || l.price.prefee) || 0) / 100, section: String(l.section || ''), row: l.row, group: l.section_group, lots: l.lots || [], seats: (l.seats || []).length, raw: l }))
-      .filter(l => l.price > 0 && !/parking|suite|loge|hospitality/i.test(l.section + ' ' + (l.group || '')) && !/sro|standing/i.test(String(l.row || '') + ' ' + ((l.raw.disclosures || []).join(' '))));
     if (DEBUG) dbg('gametime', game.team, game.opponent, 'listings:', (j.listings || []).length, 'sample:', JSON.stringify((j.listings || [])[0]).slice(0, 500));
-    const four = ls.filter(l => l.lots.includes(QTY) || (!l.lots.length && l.seats >= QTY));
-    const pool = four.length ? four : ls;                                   // if lots are absent the API already filtered by quantity
-    const cheapest = arr => arr.length ? arr.reduce((a, b) => (b.price < a.price ? b : a)) : null;
-    const lower = cheapest(pool.filter(l => isLower(l.section, team)));           // lower bowl = the venue's 100-level sections only
-    const any = cheapest(pool);
+    if (!Array.isArray(j.listings)) return { site: 'gametime', error: 'reply has no listings array (did the API change?)' };
     const url = game.gametime || `https://gametime.co/events/${game.gametimeId}`;
-    return { site: 'gametime', url, count: pool.length, all: any && { price: any.price, section: any.section, row: any.row }, lower: lower && { price: lower.price, section: lower.section, row: lower.row } };
+    return { site: 'gametime', url, ...gametimeBest(j, team) };
   } catch (e) { return { site: 'gametime', error: e.message.slice(0, 100) }; }
 }
 
@@ -282,7 +296,7 @@ async function launch() {
   catch (e) { dbg('system Chrome not available (' + e.message.split('\n')[0] + '), using Playwright Chromium'); return chromium.launch({ args, headless }); }
 }
 
-if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, extractListings, seatsFour, isLower, judge, CFG }; return; }
+if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, parseGtHomeEvents, gametimeBest, extractListings, seatsFour, isLower, judge, CFG }; return; }
 
 (async () => {
   const today = localDate(), until = addDays(today, CFG.daysAhead || 14), nowIso = new Date().toISOString();
