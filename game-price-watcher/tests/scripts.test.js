@@ -236,3 +236,22 @@ test('NFL parlay with indented legs (Nov 29: "  - leg" / "    • reason" read a
   // the header's leg count guards against any future parse/format drift
   assert.match(checkNfl(msgs, S29.replace('10 legs', '11 legs')).join(), /header says 11 legs but 10/);
 });
+
+// The morning brief's PERSONAL section filled up with ~13 "picks review – <date> – overdue" lines going back weeks.
+test('brief: old picks reviews and recaps collapse into one count line; real to-dos stay', () => {
+  const { personalItems } = require('../brief');
+  const t0 = new Date('2026-12-11T07:00:00Z'), t1 = new Date('2026-12-12T07:00:00Z');
+  const ev = (summary, iso) => ({ summary, start: { dateTime: iso }, reminders: { useDefault: true } });
+  const items = personalItems([
+    ev('Personal: picks review – Nov 25', '2026-11-25T16:00:00Z'),
+    ev('Personal: picks review – Dec 1', '2026-12-01T16:00:00Z'),
+    ev('Personal: betting recap – week of Nov 30', '2026-12-06T02:00:00Z'),
+    ev('Personal: picks review – Dec 10', '2026-12-10T16:00:00Z'),      // yesterday: still listed
+    ev('Personal: renew registration', '2026-11-20T16:00:00Z'),          // a real task: still overdue
+  ], t0, t1);
+  assert.strictEqual(items.length, 4);
+  assert.ok(items.some(x => /^picks review – Dec 10 – unread since/.test(x)));
+  assert.ok(items.some(x => /^renew registration – overdue since/.test(x)));
+  assert.ok(items.includes('2 older picks reviews unread (open My Life to read or clear them)'));
+  assert.ok(items.includes('1 older weekly recap unread (open My Life to read or clear them)'));
+});
