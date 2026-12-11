@@ -254,6 +254,59 @@ test('rotations auto-advance after two unlogged showings, and a logged session r
   assert.strictEqual(setCounter('2026-12-01: practiced', 'SKI-DAY:', 3), 'SKI-DAY: 3\n2026-12-01: practiced');
 });
 
+// Discord command parsing (commands.js), pinned to a fixed "today" (Fri Dec 11, 2026) so dates never drift. Synthetic messages only.
+test('ticket commands: dates, opponents and price targets parse from free-form messages', () => {
+  const C = require('../commands'), T = '2026-12-11';
+  const d = s => C.parseDate(s, T);
+  assert.strictEqual(d('watch Avs Sat'), '2026-12-12');
+  assert.strictEqual(d('watch Avs fri'), '2026-12-11', 'a bare weekday that is today means today');
+  assert.strictEqual(d('watch Avs next fri'), '2026-12-18');
+  assert.strictEqual(d('watch Nuggets tomorrow'), '2026-12-12');
+  assert.strictEqual(d('watch Lakers vs Celtics Dec 25'), '2026-12-25');
+  assert.strictEqual(d('watch Nuggets Jan 3rd'), '2027-01-03', 'a month already past rolls to next year');
+  assert.strictEqual(d('watch Nuggets 12/20 under $90'), '2026-12-20');
+  assert.strictEqual(d('watch Nuggets 2027-02-01'), '2027-02-01');
+  assert.strictEqual(d('watch Nuggets vs Suns'), null, '"Suns" is not Sunday');
+  assert.strictEqual(C.parseOpponent('watch Nuggets vs Trail Blazers on Dec 4'), 'Trail Blazers');
+  assert.strictEqual(C.parseOpponent('watch Broncos against Raiders'), 'Raiders');
+  assert.strictEqual(C.parseOpponent('watch Maple Leafs'), null);
+  assert.deepStrictEqual(C.parseTargets('watch Nuggets vs Suns Nov 20 under 80 lower under 150'), { lower: 150, all: 80 });
+  assert.deepStrictEqual(C.parseTargets('watch nuggets lower bowl under $200'), { lower: 200 });
+  assert.strictEqual(C.parseTargets('watch Avs Sat'), null);
+  assert.deepStrictEqual(C.targetAmounts('target Seahawks Dec 13 lower 300'), { all: null, lower: 300 }, 'the date is not a price');
+  assert.deepStrictEqual(C.targetAmounts('target 49ers 150'), { all: 150, lower: null }, '"49ers" is not a price');
+  assert.deepStrictEqual(C.targetAmounts('change the nuggets target to 90 lower 180'), { all: 90, lower: 180 });
+  assert.deepStrictEqual(C.targetAmounts('target broncos 12/20 $75'), { all: 75, lower: null });
+});
+
+test('ticket commands: shared nicknames settle from the other team, a league word or a city; otherwise ask', () => {
+  const { parse } = require('../teams');
+  const names = s => parse(s).map(h => h.teams.map(t => t.full).join(' / '));
+  assert.deepStrictEqual(names('watch Kings vs Lakers'), ['Sacramento Kings', 'Los Angeles Lakers']);
+  assert.deepStrictEqual(names('watch Avs vs Kings'), ['Colorado Avalanche', 'Los Angeles Kings']);
+  assert.deepStrictEqual(names('watch NHL Kings'), ['Los Angeles Kings']);
+  assert.deepStrictEqual(names('watch LA Kings'), ['Los Angeles Kings']);
+  assert.deepStrictEqual(names('watch panthers vs hurricanes'), ['Florida Panthers', 'Carolina Hurricanes']);
+  assert.strictEqual(parse('watch Jets')[0].teams.length, 2, 'bare "Jets" stays ambiguous so the bot asks which');
+});
+
+test('ticket commands: typed "help" lists the commands and changes nothing', () => {
+  const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+  const C = require('../commands');
+  for (const s of ['help', 'Help', 'commands', '?', 'what can you do']) assert.ok(C.isHelp(s), s);
+  for (const s of ['watch Nuggets', 'stop all', 'helpful Nuggets']) assert.ok(!C.isHelp(s), s);
+  for (const cmd of ['watch ', 'target ', 'stop all', 'resume ', 'watch list', 'report', 'price graph']) assert.ok(C.HELP.includes(cmd), `help mentions "${cmd}"`);
+  assert.ok(C.HELP.length < 1990, 'fits in one Discord message');
+  const dir = path.join(__dirname, '..'), W = path.join(dir, 'wants.json'), orig = fs.readFileSync(W, 'utf8');
+  try {
+    const r = spawnSync('node', ['commands.js', '--text', 'help'], { cwd: dir, env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: '' } });
+    assert.strictEqual(r.status, 0, String(r.stderr));
+    assert.match(String(r.stdout), /reply: .*Ticket watcher/);
+    assert.ok(!/Didn't catch a team/.test(String(r.stdout)));
+    assert.strictEqual(fs.readFileSync(W, 'utf8'), orig, 'wants.json untouched');
+  } finally { fs.writeFileSync(W, orig); }
+});
+
 // The morning brief's PERSONAL section filled up with ~13 "picks review – <date> – overdue" lines going back weeks.
 test('brief: old picks reviews and recaps collapse into one count line; real to-dos stay', () => {
   const { personalItems } = require('../brief');

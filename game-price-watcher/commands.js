@@ -15,6 +15,7 @@
 //                                                            → change (or clear) the price target on a watched game
 //   watch list  (or list)                                   → every game being watched, with the latest prices and targets
 //   report                                                   → post the price report now
+//   help  (or commands)                                      → this list, in Discord
 //   price graph Nuggets vs Suns  (or graph Lakers, graph all)  → price-history sparklines for any tracked game
 // Exit code 3 = wants.json changed (the workflow commits and wakes the watcher); 4 = run a report now.
 'use strict';
@@ -29,7 +30,6 @@ const WANTS = 'wants.json', STATE = 'state/discord.json', GAMES = 'state/games.j
 const one = v => String(v || '').split(/\s+/).filter(Boolean)[0] || '';
 const token = one(process.env.DISCORD_BOT_TOKEN), channel = one(process.env.DISCORD_CHANNEL_ID), hook = one(process.env.DISCORD_WEBHOOK_URL);
 const TEXT = (() => { const i = process.argv.indexOf('--text'); return i > -1 ? process.argv[i + 1] : null; })();   // one command passed in (from Pocket via Claude) instead of reading Discord
-if (!TEXT && (!token || !channel)) { console.log('DISCORD_BOT_TOKEN / DISCORD_CHANNEL_ID not set – skipping.'); process.exit(0); }
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -38,8 +38,8 @@ const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekd
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-function parseDate(text) {
-  const t = today();
+// `t` (today, YYYY-MM-DD in Denver) is a parameter so the tests can pin the date
+function parseDate(text, t = today()) {
   const m = text.match(/\b(today|tomorrow|(?:this |next )?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)|(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})(?:st|nd|rd|th)?)\b/i);
   if (!m) return null;
   const nextOf = (mo, d) => { const y = +t.slice(0, 4); let s = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (s < t) s = `${y + 1}` + s.slice(4); return s; };
@@ -59,7 +59,30 @@ function parseTargets(text) {
   const all = rest.match(/\b(?:under|below|<|target|anywhere)\s*\$?(\d+)/); if (all) out.all = +all[1];
   return Object.keys(out).length ? out : null;
 }
+// "target Broncos 150", "target Seahawks Dec 13 lower 300", "change the Nuggets target to 90" → { all, lower } (null when absent).
+// Dates and the digits in "49ers" / "76ers" are dropped first so they're never read as a price.
+function targetAmounts(text) {
+  const nums = String(text || '').toLowerCase().replace(/\b(76|49)ers\b/g, '').replace(/\b(today|tomorrow|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?)\b/g, '');
+  const lowM = nums.match(/\blower(?: bowl)?(?: target)?\s*(?:under|below|<|at|to|=|:|of|is)?\s*\$?(\d+)/);
+  const allM = nums.replace(lowM ? lowM[0] : '\u0000', '').match(/\$?(\d+)(?!.*\d)/);
+  return { all: allM ? +allM[1] : null, lower: lowM ? +lowM[1] : null };
+}
 const sameOpp = (a, b) => a && b && (a.toLowerCase().includes(b.toLowerCase()) || b.toLowerCase().includes(a.toLowerCase()) || a.toLowerCase().split(' ').pop() === b.toLowerCase().split(' ').pop());
+
+// typed "help" (or "commands") in the channel: the same list the /help slash command shows, for this channel
+const HELP = ['🎟️ **Ticket watcher** – prices for 4 seats together, any NBA, NFL or NHL team',
+  '• `watch Nuggets vs Suns Nov 20 under 80 lower under 150` – watch a game, with optional price targets (per ticket)',
+  '• `watch Avs Sat` · `watch Broncos vs Raiders` (next meeting) · `watch Maple Leafs` (next game) · `watch Broncos @ Chiefs`',
+  '• shared nicknames need a league or city: `NHL Kings`, `LA Kings`, `NFL Jets`',
+  '• `target Broncos 150` · `target Seahawks Dec 13 lower 300` · `clear target Broncos`',
+  '• `stop Nuggets Nov 20` · `stop Nuggets` · `stop all` · `resume Nuggets` · `resume all`',
+  '• `watch list` – what\'s watched, latest prices and targets · `report` – the full price board now',
+  '• `price graph Nuggets vs Suns` (or `graph Lakers`, `graph all`) – price-history sparklines',
+  'Home games of your teams in the next 14 days are watched automatically. Checks run every 5 minutes, 5 AM–10 PM Denver.'].join('\n');
+const isHelp = t => /^(help|commands|what can (you|i) (do|say))\b|^\?$/i.test(String(t || '').trim());
+
+if (require.main !== module) { module.exports = { parseDate, parseOpponent, parseTargets, targetAmounts, sameOpp, isHelp, HELP }; return; }
+if (!TEXT && (!token || !channel)) { console.log('DISCORD_BOT_TOKEN / DISCORD_CHANNEL_ID not set – skipping.'); process.exit(0); }
 
 async function discord(path, opts = {}) {
   const r = await fetch('https://discord.com/api/v10' + path, { ...opts, headers: { Authorization: 'Bot ' + token, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
@@ -113,6 +136,7 @@ const money = n => '$' + Math.round(n);
     const STOP = /^(stop|cancel|remove|clear|drop|delete|unwatch|mute|silence|quiet|end|kill|quit|no more|don'?t (watch|track|post))\b/;
     const mentionsStop = STOP.test(t) || /\b(stop|cancel|unwatch|mute|no more|don'?t (watch|track|post))\b/.test(t);
     console.log('message:', text);
+    if (isHelp(t)) { await reply(HELP); continue; }
     if (/^(price )?(graph|chart)s?\b/.test(t)) {      // "price graph Nuggets vs Suns" → sparkline(s) posted by the next price check
       const q = t.replace(/^(price )?(graph|chart)s?\s*(for|of)?\s*/, '').trim();
       const keys = Object.keys(readJson('state/history.json', {})).filter(k => k.slice(0, 10) >= today()).sort();
@@ -146,9 +170,7 @@ const money = n => '$' + Math.round(n);
     const team = teamObj && teamObj.label, date = parseDate(text), opp = oppObj ? oppObj.full : parseOpponent(text), targets = parseTargets(text);
     if (/\btargets?\b/.test(t) && !/^watch\b/.test(t)) {   // "target Broncos 150", "change the Seahawks target to 200 lower 350", "clear lower target Nuggets"
       const clear = /\b(clear|remove|delete|drop|no|without)\b/.test(t);
-      const nums = t.replace(/\b(76|49)ers\b/g, '').replace(/\b(today|tomorrow|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?)\b/g, '');
-      const lowM = nums.match(/\blower(?: bowl)?(?: target)?\s*(?:under|below|<|at|to|=|:|of|is)?\s*\$?(\d+)/), lowAmt = lowM && +lowM[1];
-      const allM = nums.replace(lowM ? lowM[0] : '\u0000', '').match(/\$?(\d+)(?!.*\d)/), allAmt = allM && +allM[1];
+      const { lower: lowAmt, all: allAmt } = targetAmounts(t);
       const mine = cfg.games.filter(g => g.date >= today()), autoG = sched.filter(g => g.date <= addDays(today(), 14));
       const match = g => (!team || Mutes.sameTeam(g.team, team)) && (!date || g.date === date) && (!opp || sameOpp(g.opponent, opp));
       const byDate = (a, b) => a.date.localeCompare(b.date);
