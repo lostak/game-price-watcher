@@ -5,7 +5,8 @@ const GT = 'https://mobile.gametime.co/v1';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const CACHE = 'state/teamgames.json', TTL = 6 * 3600e3;
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
-async function gtJson(url) { const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } }); if (!r.ok) throw new Error(`gametime ${r.status}`); return r.json(); }
+const { fetchJson } = require('./http');   // timeout + retries on 429/5xx/network errors
+const gtJson = url => fetchJson(url, { 'User-Agent': UA, Accept: 'application/json' }, { label: 'gametime' });
 
 /** Every listed game for a team: [{ date, time, gametimeId, gametime, name, venue, away, home }] (names as Gametime writes them). */
 async function teamGames(slug) {
