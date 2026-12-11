@@ -24,6 +24,7 @@ const gcal = require('./gcal');   // when configured, WATCH: lines on the "Perso
 const Teams = require('./teams');   // every NBA/NFL/NHL team + Gametime slug
 const { findGame } = require('./gt');
 const Mutes = require('./mutes');
+const { lowNote } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" next to each price
 const TZ = 'America/Denver';
 const WANTS = 'wants.json', STATE = 'state/discord.json', GAMES = 'state/games.json', SEEN = 'state/seen.json';
 // secrets pasted from a clipboard can carry a line break or a second copy – keep the first word only
@@ -122,7 +123,9 @@ const money = n => '$' + Math.round(n);
     console.log('First run – cursor set, nothing processed.');
   } else msgs = (await discord(`/channels/${channel}/messages?after=${st.last}&limit=50`)).reverse();
   let changed = false, report = false, graphs = false;
-  const describe = g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, l = (seen[k] || {}).last || {}; return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}`; };
+  const hist = readJson('state/history.json', {});
+  const describe = g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, l = (seen[k] || {}).last || {}, ln = (i, v) => { const n = lowNote(hist[k], i, v.price); return n ? ` (${n})` : ''; };
+    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}`; };
   for (const msg of msgs) {
     st.last = msg.id;
     // a /slash command: the Cloudflare helper answers Discord with "⏳ `<command>` …"; that reply carries the command text
@@ -139,7 +142,7 @@ const money = n => '$' + Math.round(n);
     if (isHelp(t)) { await reply(HELP); continue; }
     if (/^(price )?(graph|chart)s?\b/.test(t)) {      // "price graph Nuggets vs Suns" → sparkline(s) posted by the next price check
       const q = t.replace(/^(price )?(graph|chart)s?\s*(for|of)?\s*/, '').trim();
-      const keys = Object.keys(readJson('state/history.json', {})).filter(k => k.slice(0, 10) >= today()).sort();
+      const keys = Object.keys(hist).filter(k => k.slice(0, 10) >= today()).sort();
       let pick = keys;
       if (q && !/^(all|everything)\b/.test(q)) {
         const hits = Teams.parse(q).map(h => h.teams), d = parseDate(q);

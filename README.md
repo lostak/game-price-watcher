@@ -26,6 +26,8 @@ Post in the Discord game-prices channel (a bot reads it every 5 minutes):
 `watch Maple Leafs` (next game). Shared nicknames need a league or city: `NHL Kings`, `LA Kings`, `NFL Jets`. Home games of the TEAMS teams
 in the next 14 days are watched automatically; a "watch" adds any other game or sets targets. Every team and its Gametime slug is in
 `game-price-watcher/teams.js`; `gt.js` looks up a team's schedule (cached 6 hours in `state/teamgames.json`). Every morning at 7:15 a price report lists every upcoming game (anywhere / lower bowl, arrows vs yesterday).
+Each price on the report, in drop alerts and in `watch list` says where it sits in that game's own history: **⭐ lowest yet**,
+or the low and the day it was last seen (`$104 anywhere – low $98 Dec 9`), worked out by `game-price-watcher/lows.js` from `state/history.json`.
 Secrets for this: `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` (the game-prices channel), `DISCORD_WEBHOOK_URL`.
 
 ## One source of truth: Bradley's Google Calendar
