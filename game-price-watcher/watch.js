@@ -21,6 +21,7 @@ const { renderCharts } = require('./charts');   // price-history PNGs attached t
 const Elsewhere = require('./elsewhere');   // hourly "from" prices on TickPick/SeatGeek/Vivid (single tickets) for comparison + charts
 const { lowNote, trendNote, buyHint, gameHint } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9", "↓ $22 in 3 days" and a buy-or-wait hint from the game's own price history
 const Readings = require('./readings');   // last good prices (with their age) when a source doesn't answer; 'nothing listed' vs 'couldn't read'
+const Seats = require('./seats');   // "sold out for 4" / "4 together are back" / "no longer listed" alerts, confirmed on 2 checks
 const gcal = require('./gcal');   // Bradley's calendar: TEAMS from "Personal: life settings", manual games from "Personal: ticket watch", log + alert events
 
 const DRY = process.argv.includes('--dry');
@@ -67,7 +68,8 @@ function parseSeatGeek(href, team) {
 }
 async function discoverTeam(browser, team) {
   const games = {};                                                                // date -> game
-  try { for (const g of await gtHomeGames(team)) games[g.date] = g; console.log(`  ${team.name} on gametime: ${Object.keys(games).length} home game(s)`); }
+  let answered = false;                                                            // Gametime sent this team's schedule (with games in it)
+  try { for (const g of await gtHomeGames(team)) games[g.date] = g; answered = Object.keys(games).length > 0; console.log(`  ${team.name} on gametime: ${Object.keys(games).length} home game(s)`); }
   catch (e) { console.log(`  ${team.name} on gametime: ${e.message.split('\n')[0]}`); }
   const ctx = await browser.newContext({ userAgent: UA, viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
@@ -91,7 +93,7 @@ async function discoverTeam(browser, team) {
     } catch (e) { console.log(`  ${team.name} on ${site}: ${e.message.split('\n')[0]}`); }
   }
   await ctx.close();
-  return Object.values(games).sort((a, b) => a.date.localeCompare(b.date));
+  return { games: Object.values(games).sort((a, b) => a.date.localeCompare(b.date)), answered };
 }
 
 // ---------- Gametime (mobile.gametime.co, open JSON API: schedule + listings with section/row/all-in price) ----------
@@ -144,7 +146,7 @@ async function readGametime(game, team) {
     if (!Array.isArray(j.listings)) return { site: 'gametime', error: 'reply has no listings array (did the API change?)' };
     const url = game.gametime || `https://gametime.co/events/${game.gametimeId}`;
     return { site: 'gametime', url, ...gametimeBest(j, team) };
-  } catch (e) { return { site: 'gametime', error: e.message.slice(0, 100) }; }
+  } catch (e) { return { site: 'gametime', error: e.message.slice(0, 100), ...(/^gametime 404\b/.test(e.message) ? { notFound: true } : {}) }; }
 }
 
 // ---------- listings ----------
@@ -342,9 +344,11 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
   try {
     if (stale) {
       console.log('Refreshing home-game schedule…');
-      const games = [];
-      for (const team of CFG.teams) games.push(...await discoverTeam(browser, team));
-      if (games.length) cache = { updated: nowIso, games }; else errors.push('schedule discovery found no games');
+      const games = [], answered = [];
+      for (const team of CFG.teams) { const d = await discoverTeam(browser, team); games.push(...d.games); if (d.answered) answered.push(team.name); }
+      // a game the refreshed schedule no longer lists stays checked (flagged `unlisted`), so a pulled game alerts instead of vanishing
+      if (games.length) cache = { updated: nowIso, games: Seats.mergeSchedule(cache.games, games, { today, teams: CFG.teams.map(t => t.name), answered }) };
+      else errors.push('schedule discovery found no games');
     }
     // manual games (calendar WATCH lines / wants.json): any NBA/NFL/NHL team, home or away – found on that team's Gametime schedule
     cache.games = cache.games.filter(g => !g.manual).map(({ target, watched, ...g }) => g);   // manual watches are rebuilt every run, so a "stop" sticks
@@ -355,7 +359,9 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       const t = Teams.byName(g.team) || ((Teams.parse(g.team)[0] || {}).teams || [])[0];
       if (t) try {
         const found = await findGame(t, { date: g.date, oppText: g.opponent && g.opponent !== 'TBD' ? g.opponent : null });
+        const was = (seen[gameKey(entry)] || {}).gt;                                // its Gametime event from earlier checks
         if (found) Object.assign(entry, { time: found.time, venue: found.venue, gametimeId: found.gametimeId, gametime: found.gametime, opponent: g.opponent && g.opponent !== 'TBD' ? g.opponent : found.opponent, away: !found.home });
+        else if (was && was.id) { Object.assign(entry, { gametimeId: was.id, gametime: was.url, time: was.time, unlisted: true }); console.log(`  ${g.team} on ${g.date} is no longer on Gametime's schedule – checking its old listing`); }
         else console.log(`  no Gametime listing yet for ${g.team} on ${g.date}`);
       } catch (e) { errors.push(`${g.team} schedule: ${e.message.slice(0, 80)}`); }
       cache.games.push(entry);
@@ -367,7 +373,7 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
     try { EW = await Elsewhere.refresh(browser, upcoming); } catch (e) { console.log('Elsewhere failed: ' + e.message.slice(0, 120)); }
     const ewLine = g => Elsewhere.line(EW.games[gameKey(g)]);
     const ctx = await browser.newContext({ userAgent: UA, viewport: { width: 1280, height: 900 }, locale: 'en-US' });
-    const alerts = [];
+    const alerts = [], checks = [];
     for (const g of upcoming) {
       const team = CFG.teams.find(t => t.name === g.team) || Teams.byName(g.team) || {};
       const key = `${g.date} ${g.team} vs ${g.opponent}`;
@@ -382,7 +388,10 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       const st = seen[key] || (seen[key] = { all: {}, lower: {} });
       if (!hist[key] && st.last && st.last.at && (st.last.all || st.last.lower))   // start the chart from the last reading before charts existed
         hist[key] = [[Math.floor(Date.parse(st.last.at) / 1000), st.last.all ? Math.round(st.last.all.price) : null, st.last.lower ? Math.round(st.last.lower.price) : null]];
-      Readings.record(st, { at: nowIso, all, lower, answered: okRes.length > 0, error: results.length ? results.filter(r => r.error).map(r => `${r.site}: ${r.error}`).join('; ') : 'no listing yet' });
+      if (g.gametimeId) st.gt = { id: g.gametimeId, url: g.gametime, time: g.time };   // so a manual watch dropped from the schedule can still be checked
+      checks.push({ g, st, all, lower, answered: okRes.length > 0, url: (all && all.url) || g.gametime || g.tickpick || null,
+        ev: Seats.evidence({ answered: okRes.length > 0, all, notFound: !!(gt && gt.notFound), unlisted: !!g.unlisted }),
+        error: results.length ? results.filter(r => r.error).map(r => `${r.site}: ${r.error}`).join('; ') : 'no listing yet' });
       const ew = Elsewhere.lowest(EW.games[key]);
       if (all || lower || ew != null) {                             // price history for the charts: keep a point on every change, else one every 30 min
         const h = hist[key] || (hist[key] = []), pt = [Math.floor(Date.now() / 1000), all ? Math.round(all.price) : null, lower ? Math.round(lower.price) : null, ew], prev = h[h.length - 1];
@@ -395,6 +404,21 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       }
     }
     await ctx.close();
+    // seat alerts: sold out for 4 / back / no longer listed / listed again – each confirmed on 2 checks; a failed read is no evidence
+    const odd = Seats.suspicious(checks.map(c => c.ev));
+    if (odd) console.log('Every game read as sold out or gone at once – treating it as a source problem: no seat alerts this check.');
+    const seatAlerts = [];
+    for (const c of checks) {
+      const ev = odd ? null : c.ev, gone = ev === 'gone';
+      Readings.record(c.st, { at: nowIso, all: c.all, lower: c.lower, answered: c.answered, gone, error: gone ? 'no longer listed on the source' : c.error });   // the board still says what the source said
+      const a = Seats.observe(c.st, ev, { at: nowIso, all: c.all, lower: c.lower, url: c.url });
+      if (a) seatAlerts.push({ g: c.g, ...a });
+    }
+    if (seatAlerts.length) {
+      const text = Seats.message(seatAlerts, { qty: QTY, niceDate });
+      console.log('\n' + text);
+      if (!DRY) await notify(text);
+    }
     if (alerts.length) {
       const lines = [alerts.some(a => a.kind === 'drop') ? '🚨 *TICKET DROP*' : '🎟 *Ticket price update*'], mine = [];
       for (const a of alerts) {
@@ -422,9 +446,10 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
     if (!DRY && gcal.ready && upcoming.length) {                   // the log event the morning brief / Sunday reset read
       try {
         const logEv = await gcal.ensureSilent('Price watch: Broncos & Avs tickets (log)', ['Ticket prices for 4 together, kept current by the game-price-watcher (GitHub Actions). All-in prices from TickPick.'], 'TICKET-WATCH-LOG');
-        const rows = upcoming.map(g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, st = seen[k] || { all: {}, lower: {} }, l = st.last || {};
-          const tier = (t, v) => v ? `today ${money(v.price)} confirmed${t === 'lower' ? ' sec ' + v.section : ''} low ${money(st[t].low || v.price)} on ${st[t].lowDate || today} alerted ${st[t].alerted ? money(st[t].alerted) : 'none'}` : 'n/a';
-          return `${g.date} ${g.team} vs ${g.opponent} | ALL ${tier('all', l.all)} | LOWER ${tier('lower', l.lower)}`; });
+        const rows = upcoming.map(g => { const k = gameKey(g), st = seen[k] || { all: {}, lower: {} }, r = Readings.reading(st);   // last good price + age when a source fails
+          const tier = t => Readings.logTier(r, t, st[t], { today, qty: QTY });
+          const seats = st.seats && st.seats.state === 'none' ? ` | SOLD OUT for ${QTY} together` : '';
+          return `${g.date} ${g.team} vs ${g.opponent} | ALL ${tier('all')} | LOWER ${tier('lower')}${seats}`; });
         const keep = (logEv.description || '').split('\n').filter(l => /^(Ticket prices|Notes:)/.test(l));
         await gcal.patch(logEv.id, { description: [...keep, ...rows, 'TICKET-WATCH-LOG'].join('\n') });
       } catch (e) { console.log('Calendar log failed: ' + e.message.slice(0, 120)); }
