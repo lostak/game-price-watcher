@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T02:54:33.047Z",
+ "at": "2026-12-12T03:51:30.373Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -14,7 +14,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
    "tickpick": 115,
-   "seatgeek": 131,
+   "seatgeek": 129,
    "vivid": 125
   },
   "2026-12-14 Avs vs Utah Mammoth": {
@@ -33,9 +33,9 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-16-2026-denver-colorado-ball-arena/nhl/18377053",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-16-2026/production/7300557"
    },
-   "tickpick": 48,
+   "tickpick": 47,
    "seatgeek": 55,
-   "vivid": 50
+   "vivid": 49
   },
   "2026-12-18 Avs vs Carolina Hurricanes": {
    "urls": {
@@ -44,7 +44,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329"
    },
    "tickpick": 92,
-   "seatgeek": 101,
+   "seatgeek": 102,
    "vivid": 95
   },
   "2026-12-20 Avs vs Seattle Kraken": {
@@ -54,7 +54,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-20-2026/production/7300565"
    },
    "tickpick": 88,
-   "seatgeek": 96,
+   "seatgeek": 95,
    "vivid": 87
   },
   "2026-12-25 Broncos vs Buffalo Bills": {
@@ -63,13 +63,13 @@
     "seatgeek": "https://seatgeek.com/denver-broncos-tickets/12-25-2026-denver-colorado-empower-field-at-mile-high/nfl/18014236",
     "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-4-2026/production/6489674"
    },
-   "tickpick": 220,
-   "seatgeek": 232,
+   "tickpick": 227,
+   "seatgeek": 234,
    "vivid": 220
   }
  },
  "notes": [
-  "Avs tickpick: HTTP 200, 12 game links, 5/5 matched",
+  "Avs tickpick: HTTP 403, 12 game links, 5/5 matched",
   "Avs seatgeek: HTTP 200, 25 game links, 5/5 matched",
   "Avs vivid: HTTP 200, 31 game links, 5/5 matched",
   "Broncos tickpick: HTTP 200, 3 game links, 1/1 matched",
