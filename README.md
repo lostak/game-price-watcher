@@ -37,6 +37,15 @@ When Gametime (and the TickPick fallback) don't answer for a game, the board, `w
 with their age (`$88 anywhere … (as of 6:40 AM – source didn't answer)`) instead of "n/a", and a footer says how many games
 couldn't be read; "no 4 together listed" (the source answered, nothing for 4) is told apart from "couldn't read". If no game at all
 can be read, the morning board waits and the next tick retries (until noon, then it goes out with the last prices) – `readings.js`.
+The calendar log ("Price watch: … (log)") follows the same rules: `last good $88 as of 6:40 AM (source didn't answer)` instead of "n/a".
+
+**Seat alerts** (`seats.js`): a Discord post when a game sells out for 4 together (it had 4 seats together, now none),
+when 4 together are back, when a game disappears from the source entirely (Gametime answers 404 for it, or it drops off the
+team's schedule with nothing listed – postponed, moved or pulled?) and when it's listed again. Each post has the last
+4-together price with its age (or the new price) and the link. A change has to show on 2 successful checks in a row; a failed read
+(timeout, 5xx, every source down) counts for nothing either way, and a check where every game (3+) reads empty or gone at once is
+taken as a source problem, so a flaky read never alerts. A game the daily schedule refresh no longer lists stays checked
+instead of silently dropping off; a team whose schedule didn't come back keeps its games.
 Secrets for this: `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` (the game-prices channel), `DISCORD_WEBHOOK_URL`.
 
 ## One source of truth: Bradley's Google Calendar

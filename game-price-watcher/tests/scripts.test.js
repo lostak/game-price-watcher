@@ -717,3 +717,172 @@ test('ticket commands: "watch list" shows the last good price and its age when t
     assert.match(r.stdout, /Broncos vs Las Vegas Raiders _\(couldn't read prices – will retry\)_/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---- seat alerts: sold out for 4 / back / no longer listed (seats.js); synthetic checks only ----
+const seatNow = Date.parse('2026-12-12T20:00:00Z');
+const seatAt = n => new Date(seatNow - (10 - n) * 300e3).toISOString();   // check n, 5 minutes apart
+const P = (price, section = '112', extra = {}) => ({ price, section, row: '5', site: 'gametime', url: 'https://gametime.example/e1', ...extra });
+
+test('seats: what one check says – 4 together, none for 4, gone from the source, or nothing (a failed read)', () => {
+  const { evidence } = require('../seats');
+  assert.strictEqual(evidence({ answered: true, all: P(88) }), 'avail');
+  assert.strictEqual(evidence({ answered: true, all: null }), 'none', 'the source answered with nothing for 4');
+  assert.strictEqual(evidence({ answered: false, all: null }), null, 'timeout / 5xx / every source down: no evidence');
+  assert.strictEqual(evidence({ answered: false, notFound: true }), 'gone', 'Gametime 404 for the event');
+  assert.strictEqual(evidence({ answered: true, all: null, unlisted: true }), 'gone', 'off the schedule and nothing listed');
+  assert.strictEqual(evidence({ answered: true, all: P(90), unlisted: true, notFound: true }), 'avail', 'seats on any source: still there');
+  assert.strictEqual(evidence({ answered: false, unlisted: true }), null, 'off the schedule but the read failed: wait');
+});
+
+test('seats: "sold out for 4" only after 2 good reads in a row with none; flaky reads never alert; "back" the same way', () => {
+  const { observe } = require('../seats');
+  const st = {};
+  const run = (n, ev, all = null) => observe(st, ev, { at: seatAt(n), all, url: 'https://gametime.example/e1' });
+  assert.strictEqual(run(0, 'avail', P(88)), null, 'first reading is the baseline');
+  assert.strictEqual(run(1, 'none'), null, 'one empty read is not enough');
+  assert.strictEqual(run(2, 'avail', P(91)), null, 'seats again: the count starts over');
+  for (let i = 3; i < 9; i++) assert.strictEqual(run(i, null), null, 'failed reads alone never alert');
+  assert.strictEqual(run(9, 'none'), null);
+  assert.strictEqual(run(10, null), null, 'a failed read in between neither counts nor resets');
+  const a = run(11, 'none');
+  assert.strictEqual(a.kind, 'soldout');
+  assert.strictEqual(a.last.price, 91, 'the last 4-together price seen'); assert.strictEqual(a.last.at, seatAt(2));
+  assert.strictEqual(a.url, 'https://gametime.example/e1');
+  assert.strictEqual(run(12, 'none'), null, 'told once, not every check');
+  assert.strictEqual(run(13, 'avail', P(140, '104')), null, 'one listing back is not enough');
+  const b = run(14, 'avail', P(135, '104'));
+  assert.deepStrictEqual([b.kind, b.first, b.now.all.price], ['back', false, 135]);
+  assert.strictEqual(st.seats.state, 'avail');
+});
+
+test('seats: a game gone from the source alerts after 2 checks (404 or off the schedule), with its last price; then "listed again"', () => {
+  const { observe, evidence } = require('../seats');
+  const st = { good: { at: seatAt(0), all: P(77, '120'), lower: null } };   // state from before seat alerts: last good price kept
+  const run = (n, x) => observe(st, evidence(x), { at: seatAt(n), all: x.all || null, url: 'https://gametime.example/e1' });
+  assert.strictEqual(run(1, { answered: true, all: null }), null, 'baseline: nothing for 4');
+  assert.strictEqual(run(2, { answered: false, notFound: true }), null);
+  assert.strictEqual(run(3, { answered: false }), null, 'a timeout between is no evidence');
+  const g = run(4, { answered: true, all: null, unlisted: true });
+  assert.strictEqual(g.kind, 'gone'); assert.strictEqual(g.last.price, 77, 'last price from before');
+  const r1 = run(5, { answered: true, all: P(99) }), r2 = run(6, { answered: true, all: P(99) });
+  assert.strictEqual(r1, null); assert.strictEqual(r2.kind, 'relisted');
+  const fresh = {};
+  assert.strictEqual(observe(fresh, 'gone', { at: seatAt(1) }), null);
+  assert.strictEqual(observe(fresh, 'gone', { at: seatAt(2) }), null, 'never seen listed: no "gone" alert, no baseline');
+  assert.strictEqual(fresh.seats.state, undefined);
+  const never = {};
+  observe(never, 'none', { at: seatAt(1) }); observe(never, 'avail', { at: seatAt(2), all: P(60) });
+  assert.strictEqual(observe(never, 'avail', { at: seatAt(3), all: P(60) }).first, true, 'never had 4 together: "now listed", not "back"');
+});
+
+test('seats: every game sold out or gone at once is a source problem, not seat news', () => {
+  const { suspicious } = require('../seats');
+  assert.strictEqual(suspicious(['none', 'none', 'gone']), true);
+  assert.strictEqual(suspicious(['none', 'none', null, 'gone', null]), true, 'failed reads are left out');
+  assert.strictEqual(suspicious(['none', 'avail', 'none']), false);
+  assert.strictEqual(suspicious(['none', 'none']), false, 'two games can both sell out');
+  assert.strictEqual(suspicious([null, null, null]), false);
+});
+
+test('seats: the Discord post names the game, the last price, its age and the link', () => {
+  const { message } = require('../seats');
+  const g = { team: 'Nuggets', opponent: 'Phoenix Suns', date: '2026-12-20', time: '19:00' };
+  const t = message([
+    { g, kind: 'soldout', last: { ...P(91), at: '2026-12-12T19:40:00Z' }, url: 'https://gametime.example/e1' },
+    { g: { ...g, opponent: 'Utah Jazz', date: '2026-12-22' }, kind: 'gone', last: { ...P(77, '120', { row: null }), at: '2026-12-11T04:55:00Z' }, url: null },
+    { g: { ...g, opponent: 'Dallas Mavericks' }, kind: 'back', now: { all: P(135, '104'), lower: P(135, '104') }, url: 'https://gametime.example/e3' },
+    { g: { ...g, opponent: 'Miami Heat' }, kind: 'relisted', now: null, url: 'https://gametime.example/e4' },
+  ], { now: seatNow, niceDate: d => d });
+  assert.match(t, /🚫 \*Sold out for 4 together – Nuggets vs Phoenix Suns 2026-12-20 19:00\*\nNo 4 seats together on the last 2 checks; last seen \$91\/ticket \(\$364 for 4\), sec 112 row 5 on Gametime \(as of 12:40 PM\)\.\nhttps:\/\/gametime\.example\/e1/);
+  assert.match(t, /❓ \*No longer listed – Nuggets vs Utah Jazz 2026-12-22 19:00\*\n.*postponed, moved or pulled.*last seen \$77\/ticket \(\$308 for 4\), sec 120 on Gametime \(as of Dec 10 9:55 PM\)\.\nhttps:\/\/gametime\.example\/e1/, 'link falls back to the last listing');
+  assert.match(t, /✅ \*4 together are back – .*\*\n\$135\/ticket \(\$540 for 4\), sec 104 row 5 anywhere; lower bowl \$135 \(sec 104\)/);
+  assert.match(t, /📅 \*Listed again – .*Miami Heat.*\*\nlisted, but no 4 seats together yet/);
+  assert.strictEqual(message([]), '');
+});
+
+test('seats: a refreshed schedule keeps games it lost (flagged unlisted) instead of dropping them; failed teams keep theirs', () => {
+  const { mergeSchedule } = require('../seats');
+  const G = (team, date, id, extra = {}) => ({ team, opponent: 'X', date, gametimeId: id, ...extra });
+  const old = [G('Nuggets', '2026-12-20', 'n1'), G('Nuggets', '2026-12-22', 'n2'), G('Nuggets', '2026-12-24', 'n3'), G('Avalanche', '2026-12-21', 'a1'),
+    G('Broncos', '2026-12-27', 'b1'), G('Nuggets', '2026-12-01', 'old'), G('Nuggets', '2026-12-26', null), G('Nuggets', '2026-12-28', 'm', { manual: true })];
+  const fresh = [G('Nuggets', '2026-12-20', 'n1'), G('Nuggets', '2026-12-30', 'n3')];   // n2 pulled; n3 moved to Dec 30
+  const out = mergeSchedule(old, fresh, { today: '2026-12-12', teams: ['Nuggets', 'Avalanche'], answered: ['Nuggets'] });
+  assert.deepStrictEqual(out.map(g => [g.date, g.gametimeId, !!g.unlisted]), [
+    ['2026-12-20', 'n1', false], ['2026-12-21', 'a1', false], ['2026-12-22', 'n2', true], ['2026-12-30', 'n3', false]]);
+});
+
+test('readings: a "gone" check keeps the last good price; the calendar log shows it with its age instead of "n/a"', () => {
+  const R = require('../readings');
+  const now = Date.parse('2026-12-12T20:00:00Z'), at = h => new Date(now - h * 3600e3).toISOString(), o = { now };
+  const st = {}; R.record(st, { at: at(1.33), all: { price: 88, section: '334' }, lower: { price: 150, section: '112' } });
+  R.record(st, { at: at(0.1), answered: true, gone: true, error: 'no longer listed on the source' });
+  const r = R.reading(st, o);
+  assert.deepStrictEqual([r.status, r.gone, r.all.price], ['stale', true, 88], 'gone is stored like a failed read');
+  assert.strictEqual(R.note(r, o), ' _(no longer listed on the source – last seen as of 11:40 AM)_');
+  const t = { low: 80, lowDate: '2026-12-10', alerted: null };
+  assert.strictEqual(R.logTier(r, 'lower', t, { today: '2026-12-12', ...o }), 'last good $150 sec 112 as of 11:40 AM (no longer listed on the source) low $80 on 2026-12-10 alerted none');
+  const down = {}; R.record(down, { at: at(2), all: { price: 88, section: '334' }, lower: null }); R.record(down, { at: at(0.1), answered: false, error: 'gametime: 503' });
+  assert.strictEqual(R.logTier(R.reading(down, o), 'all', {}, { today: '2026-12-12', ...o }), "last good $88 as of 11:00 AM (source didn't answer) low $88 on 2026-12-12 alerted none");
+  assert.strictEqual(R.logTier(R.reading(down, o), 'lower', {}, { today: '2026-12-12', ...o }), "none listed for 4 together as of 11:00 AM (source didn't answer)", 'the last good read had none in the lower bowl');
+  const ok = {}; R.record(ok, { at: at(0.1), all: { price: 95, section: '330' }, lower: null });
+  assert.strictEqual(R.logTier(R.reading(ok, o), 'all', { low: 90, lowDate: '2026-12-11', alerted: 90 }, { today: '2026-12-12', ...o }), 'today $95 confirmed low $90 on 2026-12-11 alerted $90');
+  assert.strictEqual(R.logTier(R.reading(ok, o), 'lower', {}, { today: '2026-12-12', ...o }), 'none listed for 4 together');
+  const unread = {}; R.record(unread, { at: at(0.1), answered: false, error: 'gametime: timeout' });
+  assert.strictEqual(R.logTier(R.reading(unread, o), 'all', {}, o), "couldn't read (will retry)");
+  const nolist = {}; R.record(nolist, { at: at(0.1), answered: false, error: 'no listing yet' });
+  assert.strictEqual(R.logTier(R.reading(nolist, o), 'all', {}, o), 'no ticket listing found yet');
+  const goneNoPrice = {}; R.record(goneNoPrice, { at: at(0.1), gone: true });
+  assert.strictEqual(R.logTier(R.reading(goneNoPrice, o), 'all', {}, o), 'no longer listed on the source');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'watch.js'), 'utf8');
+  assert.match(src, /Readings\.logTier\(/, 'the calendar log uses the same rules');
+  assert.doesNotMatch(src.slice(src.indexOf("ensureSilent('Price watch"), src.indexOf("ensureSilent('Price watch") + 900), /'n\/a'/, 'no more "n/a" in the log rows');
+});
+
+test('watch.js end to end (fake Gametime, no browser): sold out / gone alerts after 2 checks, flaky reads quiet, log shows last good price', () => {
+  const os = require('os'), { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-seats-'));
+  try {
+    const src = path.join(__dirname, '..');
+    fs.cpSync(src, dir, { recursive: true, filter: f => !/[\\/](state|charts|node_modules)$/.test(f) });
+    const day = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    const games = [['Nuggets', 'Phoenix Suns', 3, 'gA'], ['Nuggets', 'Utah Jazz', 4, 'gB'], ['Broncos', 'Las Vegas Raiders', 5, 'gC']]
+      .map(([team, opponent, d, id]) => ({ team, opponent, date: day(d), time: '19:00', gametimeId: id, gametime: `https://gametime.example/events/${id}` }));
+    const cfg = JSON.parse(fs.readFileSync(path.join(src, 'wants.json'), 'utf8'));
+    fs.writeFileSync(path.join(dir, 'wants.json'), JSON.stringify({ ...cfg, games: [] }));
+    fs.mkdirSync(path.join(dir, 'state'));
+    fs.writeFileSync(path.join(dir, 'state/games.json'), JSON.stringify({ updated: new Date().toISOString(), games }));
+    fs.writeFileSync(path.join(dir, 'state/elsewhere.json'), JSON.stringify({ at: new Date().toISOString(), vivid: {}, games: {} }));
+    const L = (cents, section) => ({ listings: [{ price: { total: cents }, section, row: '5', lots: [4] }] }), EMPTY = { listings: [] };
+    const gt = path.join(dir, 'gt.json'), posts = path.join(dir, 'posts.jsonl');
+    const run = replies => {
+      fs.writeFileSync(gt, JSON.stringify(replies)); fs.writeFileSync(posts, '');
+      const r = spawnSync(process.execPath, ['-r', path.join(dir, 'tests/fake-watch-env.js'), path.join(dir, 'watch.js')], { cwd: dir, encoding: 'utf8',
+        env: { ...process.env, FAKE_GT: gt, FAKE_POSTS: posts, DISCORD_WEBHOOK_URL: 'https://discord.example/hook', GCAL_SA_KEY: '' } });
+      assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+      const p = fs.readFileSync(posts, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+      return { discord: p.filter(x => x.discord).map(x => x.discord).join('\n'), log: (p.filter(x => x.log).pop() || {}).log || '' };
+    };
+    let r = run({ gA: L(8800, '334'), gB: L(7700, '120'), gC: L(5000, '310') });
+    assert.doesNotMatch(r.discord, /Sold out|No longer listed/, 'first check: baselines only');
+    r = run({ gA: EMPTY, gB: 404, gC: L(5000, '310') });
+    assert.doesNotMatch(r.discord, /Sold out|No longer listed/, 'one check is never enough');
+    assert.match(r.log, /Utah Jazz \| ALL last good \$77 as of .+ \(no longer listed on the source\)/, 'the log keeps the last good price, not "n/a"');
+    r = run({ gA: 503, gB: 404, gC: L(5000, '310') });
+    assert.match(r.discord, /❓ \*\*No longer listed – Nuggets vs Utah Jazz .+\*\*\n.*last seen \$77\/ticket \(\$308 for 4\), sec 120 row 5 on Gametime/);
+    assert.match(r.discord, /https:\/\/gametime\.example\/events\/gB/);
+    assert.doesNotMatch(r.discord, /Phoenix Suns/, 'a 503 for game A is no evidence');
+    assert.match(r.log, /Phoenix Suns \| ALL couldn't read \(will retry\)/, 'its last answer was "none for 4": no price to fall back on');
+    r = run({ gA: EMPTY, gB: 404, gC: L(5000, '310') });
+    assert.match(r.discord, /🚫 \*\*Sold out for 4 together – Nuggets vs Phoenix Suns .+\*\*\nNo 4 seats together on the last 2 checks; last seen \$88\/ticket \(\$352 for 4\), sec 334 row 5/);
+    assert.doesNotMatch(r.discord, /Utah Jazz/, 'gone is told once');
+    assert.match(r.log, /Phoenix Suns \| ALL none listed for 4 together \| LOWER none listed for 4 together \| SOLD OUT for 4 together/);
+    assert.doesNotMatch(r.log, /n\/a/);
+    run({ gA: L(9500, '112'), gB: L(8000, '120'), gC: L(5000, '310') });
+    r = run({ gA: L(9500, '112'), gB: L(8000, '120'), gC: L(5000, '310') });
+    assert.match(r.discord, /✅ \*\*4 together are back – Nuggets vs Phoenix Suns .+\*\*\n\$95\/ticket \(\$380 for 4\), sec 112 row 5 anywhere; lower bowl \$95/);
+    assert.match(r.discord, /📅 \*\*Listed again – Nuggets vs Utah Jazz/);
+    r = run({ gA: EMPTY, gB: EMPTY, gC: EMPTY });
+    r = run({ gA: EMPTY, gB: EMPTY, gC: EMPTY });
+    assert.doesNotMatch(r.discord, /Sold out/, 'every game empty at once: a source problem, not three sell-outs');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
