@@ -465,3 +465,14 @@ test('ticket commands: "watch list" shows each price with its low, from syntheti
     assert.match(r.stdout, /Nuggets vs Phoenix Suns – \$72 anywhere \(⭐ lowest yet\)/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('watchdog: Task guardian DM only after two missed runs, once per outage', () => {
+  const { guardianAlert, GUARDIAN_STALE_H } = require('../watchdog');
+  const last = Date.parse('2026-12-11T16:23:54Z');                       // Fri 9:23 AM Denver stamp
+  assert.equal(guardianAlert(last, last + 13 * 36e5, undefined), null);   // normal 13-hour gap: quiet
+  assert.equal(guardianAlert(last, last + 20 * 36e5, undefined), null);   // one missed run: Command Center's daily status covers it
+  const a = guardianAlert(last, last + (GUARDIAN_STALE_H + 0.5) * 36e5, undefined);
+  assert.ok(a && /hasn't run since Fri 9:23 AM/.test(a.text), a && a.text);
+  assert.equal(guardianAlert(last, last + 30 * 36e5, a.key), null);       // same stale stamp: no repeat every tick
+  assert.equal(guardianAlert(NaN, Date.now(), undefined), null);
+});
