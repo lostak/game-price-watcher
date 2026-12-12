@@ -8,7 +8,10 @@ game is within `daysAhead` (default 14 days), 5 AM–10 PM Denver; pauses itself
   `games` with targets, e.g. `{"team":"Nuggets","opponent":"Suns","date":"2026-11-20","target":{"all":60,"lower":120}}`.
   Pushing a change to this file wakes the watcher immediately.
 - `game-price-watcher/watch.js` – reads each game's listings from Gametime's public API (TickPick page as fallback), finds the cheapest 4-together price anywhere and in the lower bowl, and alerts when a price is
-  20%+ below the lowest seen (or at/under a target), not re-alerting within 15% of the last alert.
+  20%+ below the lowest seen (or at/under a target – right away, even on the first check of a new watch). After that it
+  follows the price without flip-flopping when two listings trade places: a post when it falls 3%+ below the last price posted
+  (**⭐ new low** when it's under every price seen), one post when it jumps 10%+ (`↑ up $28 from $192 – those seats are gone`;
+  3% is enough when it goes back over your target), and nothing for smaller moves. Finished games are dropped from `state/seen.json`.
 - `game-price-watcher/http.js` – Gametime calls time out after 20 s and retry rate limits (429), server errors (5xx) and network
   blips twice with backoff, so one bad response doesn't blank a check; a 404 or an HTML error page fails at once with a clear message.
 - Tests: `cd game-price-watcher && node tests/run.js` (no install needed; uses synthetic API replies, never real account data).

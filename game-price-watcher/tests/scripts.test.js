@@ -365,10 +365,33 @@ test('watch: first price sets the baseline, a 20% drop or target alerts once, th
   assert.strictEqual(a.kind, 'drop'); assert.match(a.why, /21% below the \$190 low/);
   assert.strictEqual(judge(t, 152, null, 'd4'), null, 'wobble under 3% stays quiet');
   const u = judge(t, 130, null, 'd5');
-  assert.strictEqual(u.kind, 'update'); assert.match(u.why, /down from \$150/);
-  assert.match(judge(t, 160, null, 'd6').why, /up from \$130/);
+  assert.strictEqual(u.kind, 'update'); assert.match(u.why, /⭐ new low – down \$20 from \$150/);
+  assert.match(judge(t, 160, null, 'd6').why, /↑ up \$30 from \$130 – those seats are gone/);
   const t2 = {}; judge(t2, 300, 250, 'd1');
   assert.match(judge(t2, 249, 250, 'd2').why, /at or under your \$250 target/);
+});
+
+test('watch: after an alert, two listings trading places don\'t flip-flop – down 3%+ or up 10%+ only', () => {
+  const { judge } = require('../watch');
+  const t = { first: 257, low: 192, lowDate: 'd0', alerted: 192, sent: 192 };   // prices like a real flip-flop (two listings trading places)
+  const posts = [220, 208, 221, 208, 198, 209, 207].map(p => [p, judge(t, p, null, 'd1')]).filter(([, j]) => j);
+  assert.deepStrictEqual(posts.map(([p, j]) => [p, j.dir]), [[220, 'up'], [208, 'down'], [198, 'down']], 'old rule: 6 posts; now 3');
+  assert.match(posts[0][1].why, /^↑ up \$28 from \$192 – those seats are gone$/);
+  assert.match(posts[1][1].why, /^↓ down \$12 from \$220$/, 'not a new low: no star');
+  assert.strictEqual(judge(t, 185, null, 'd2').why, '⭐ new low – down $13 from $198');
+  const g = { first: 230, low: 195, lowDate: 'd0', alerted: 195, sent: 195 };
+  assert.strictEqual(judge(g, 198, 200, 'd1'), null, 'under 3%: quiet');
+  assert.strictEqual(judge(g, 203, 200, 'd1').why, '↑ up $8 from $195 – those seats are gone, back over your $200 target', 'back over the target: 3% is enough');
+  assert.strictEqual(judge(g, 196, 200, 'd1').why, '↓ down $7 from $203 – at or under your $200 target');
+});
+
+test('watch: a target already met on the first check alerts at once; no target, first check stays a silent baseline', () => {
+  const { judge } = require('../watch');
+  const t = {}, j = judge(t, 70, 80, 'd1');
+  assert.deepStrictEqual([j.kind, j.why], ['drop', 'at or under your $80 target']);
+  assert.strictEqual(judge(t, 90, 80, 'd2').kind, 'update', 'then it follows the price like any alert');
+  assert.strictEqual(judge({}, 90, 80, 'd1'), null);
+  assert.strictEqual(judge({}, 70, null, 'd1'), null);
 });
 
 // Gametime (the watcher's main price source): synthetic API replies, never real account or calendar data.
@@ -884,5 +907,40 @@ test('watch.js end to end (fake Gametime, no browser): sold out / gone alerts af
     r = run({ gA: EMPTY, gB: EMPTY, gC: EMPTY });
     r = run({ gA: EMPTY, gB: EMPTY, gC: EMPTY });
     assert.doesNotMatch(r.discord, /Sold out/, 'every game empty at once: a source problem, not three sell-outs');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('watch.js end to end: follow-up posts skip the flip-flop, say what happened, and finished games leave seen.json', () => {
+  const os = require('os'), { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-follow-'));
+  try {
+    const src = path.join(__dirname, '..');
+    fs.cpSync(src, dir, { recursive: true, filter: f => !/[\\/](state|charts|node_modules)$/.test(f) });
+    const day = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    const g = { team: 'Avs', opponent: 'Test Team', date: day(4), time: '19:00', gametimeId: 'gX', gametime: 'https://gametime.example/events/gX' };
+    const key = `${g.date} Avs vs Test Team`, old = `${day(-2)} Avs vs Old Team`;
+    const cfg = JSON.parse(fs.readFileSync(path.join(src, 'wants.json'), 'utf8'));
+    fs.writeFileSync(path.join(dir, 'wants.json'), JSON.stringify({ ...cfg, games: [] }));
+    fs.mkdirSync(path.join(dir, 'state'));
+    fs.writeFileSync(path.join(dir, 'state/games.json'), JSON.stringify({ updated: new Date().toISOString(), games: [g] }));
+    fs.writeFileSync(path.join(dir, 'state/elsewhere.json'), JSON.stringify({ at: new Date().toISOString(), vivid: {}, games: {} }));
+    fs.writeFileSync(path.join(dir, 'state/seen.json'), JSON.stringify({ _failNotified: '2026-01-01T00:00:00Z',
+      [key]: { all: { first: 150, low: 100, lowDate: 'x', alerted: 100, sent: 100 }, lower: {} }, [old]: { all: { first: 50 }, lower: {} } }));
+    const gt = path.join(dir, 'gt.json'), posts = path.join(dir, 'posts.jsonl');
+    const run = cents => {
+      fs.writeFileSync(gt, JSON.stringify({ gX: { listings: [{ price: { total: cents }, section: '330', row: '5', lots: [4] }] } })); fs.writeFileSync(posts, '');
+      const r = spawnSync(process.execPath, ['-r', path.join(dir, 'tests/fake-watch-env.js'), path.join(dir, 'watch.js')], { cwd: dir, encoding: 'utf8',
+        env: { ...process.env, FAKE_GT: gt, FAKE_POSTS: posts, DISCORD_WEBHOOK_URL: 'https://discord.example/hook', GCAL_SA_KEY: '' } });
+      assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+      return fs.readFileSync(posts, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse).filter(x => x.discord).map(x => x.discord).join('\n');
+    };
+    let d = run(11500);
+    assert.match(d, /🎟 \*\*Ticket price update\*\*\n\*\*Avs vs Test Team .+ – \$115\/ticket for 4 \(\$460\) anywhere – sec 330 row 5 on Gametime \(all-in\)\*\*/);
+    assert.match(d, /↑ up \$15 from \$100 – those seats are gone/);
+    const seen = JSON.parse(fs.readFileSync(path.join(dir, 'state/seen.json'), 'utf8'));
+    assert.ok(!seen[old], 'a finished game is dropped'); assert.ok(seen[key] && seen._failNotified, 'upcoming games and settings stay');
+    assert.strictEqual(run(11800), '', '$115 → $118: a small rise stays quiet');
+    assert.strictEqual(run(11200), '', '$118 → $112: under 3% below the last post ($115) stays quiet');
+    assert.match(run(9500), /⭐ new low – down \$20 from \$115/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
