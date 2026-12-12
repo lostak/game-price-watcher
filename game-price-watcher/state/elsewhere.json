@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T23:03:39.664Z",
+ "at": "2026-12-12T00:05:05.504Z",
  "vivid": {
   "Nuggets": "https://www.vividseats.com/denver-nuggets-tickets--sports-nba-basketball/performer/235",
   "Avs": "https://www.vividseats.com/colorado-avalanche-tickets--sports-nhl-hockey/performer/191",
@@ -13,9 +13,9 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-12-2026-denver-colorado-ball-arena/nhl/18377048",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-12-2026/production/7300541"
    },
-   "tickpick": 118,
-   "seatgeek": 123,
-   "vivid": 118
+   "tickpick": 121,
+   "seatgeek": 129,
+   "vivid": 125
   },
   "2026-12-14 Avs vs Utah Mammoth": {
    "urls": {
@@ -23,8 +23,8 @@
     "seatgeek": "https://seatgeek.com/colorado-avalanche-tickets/12-14-2026-denver-colorado-ball-arena/nhl/18377049",
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-14-2026/production/7300549"
    },
-   "tickpick": 64,
-   "seatgeek": 70,
+   "tickpick": 63,
+   "seatgeek": 71,
    "vivid": 61
   },
   "2026-12-16 Avs vs New York Islanders": {
@@ -34,7 +34,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-16-2026/production/7300557"
    },
    "tickpick": 54,
-   "seatgeek": 60,
+   "seatgeek": 59,
    "vivid": 54
   },
   "2026-12-18 Avs vs Carolina Hurricanes": {
@@ -44,7 +44,7 @@
     "vivid": "https://www.vividseats.com/colorado-avalanche-tickets-ball-arena-12-18-2026/production/7300329"
    },
    "tickpick": 92,
-   "seatgeek": 102,
+   "seatgeek": 101,
    "vivid": 95
   },
   "2026-12-20 Avs vs Seattle Kraken": {
@@ -63,17 +63,17 @@
     "seatgeek": "https://seatgeek.com/denver-broncos-tickets/12-25-2026-denver-colorado-empower-field-at-mile-high/nfl/18014236",
     "vivid": "https://www.vividseats.com/denver-broncos-tickets-denver-empower-field-at-mile-high-3-4-2026/production/6489674"
    },
-   "tickpick": 216,
-   "seatgeek": 234,
+   "tickpick": 218,
+   "seatgeek": 232,
    "vivid": 220
   }
  },
  "notes": [
-  "Avs tickpick: HTTP 200, 13 game links, 5/5 matched",
+  "Avs tickpick: HTTP 200, 12 game links, 5/5 matched",
   "Avs seatgeek: HTTP 200, 25 game links, 5/5 matched",
-  "Avs vivid: HTTP 200, 31 game links, 5/5 matched",
+  "Avs vivid: HTTP 200, 25 game links, 5/5 matched",
   "Broncos tickpick: HTTP 200, 3 game links, 1/1 matched",
   "Broncos seatgeek: HTTP 200, 8 game links, 1/1 matched",
-  "Broncos vivid: HTTP 200, 13 game links, 1/1 matched"
+  "Broncos vivid: HTTP 200, 8 game links, 1/1 matched"
  ]
 }
