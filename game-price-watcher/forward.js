@@ -13,6 +13,7 @@
 const fs = require('fs');
 const cal = require('./gcal');
 const bank = require('./bankroll');
+const { chunks, sendChunks } = require('./chunks');   // Discord's 2,000-character cap: long DMs go out in parts, split at line breaks
 const one = v => String(v || '').split(/\s+/).filter(Boolean)[0] || '';
 const TOKEN = one(process.env.DISCORD_BOT_TOKEN), CHANNEL = one(process.env.DISCORD_CHANNEL_ID);
 const STATE = 'state/forwarded.json';
@@ -36,7 +37,24 @@ const clean = t => String(t || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/
   .split('\n').filter(l => !/^\s*(Pocket ID|Calendar note ID|Done via Pocket ID):/i.test(l) && !/^\s*[A-Z]+(-[A-Z]+)+:\s/.test(l) && !/^\s*[A-Z]+(-[A-Z]+)+\s*$/.test(l))
   .join('\n').replace(/\n{3,}/g, '\n\n').trim();
 
-const reply = (dmId, ref, content) => dapi('POST', `/channels/${dmId}/messages`, { content: content.slice(0, 1990), allowed_mentions: { parse: [] }, ...(ref ? { message_reference: { message_id: ref, fail_if_not_exists: false } } : {}) });
+// a long reply goes out in parts; only the first part points back at his message
+const reply = (dmId, ref, content) => sendChunks(content, (c, i) => dapi('POST', `/channels/${dmId}/messages`, { content: c, allowed_mentions: { parse: [] }, ...(ref && !i ? { message_reference: { message_id: ref, fail_if_not_exists: false } } : {}) }));
+
+// One calendar alert → DM. A long one (a busy morning brief) goes out in up to MAX_PARTS messages split at line breaks,
+// never cut mid-line; only past that is the rest left for My Life. Every part maps to the event, so "done" works on any.
+const MAX_PARTS = 4;
+function alertParts(e) {
+  const text = [`**${e.summary.replace(/^Personal:\s*/i, '')}**`, when(e), clean(e.description)].filter(Boolean).join('\n');
+  const parts = chunks(text);
+  if (parts.length > MAX_PARTS) { parts.length = MAX_PARTS; parts[MAX_PARTS - 1] = parts[MAX_PARTS - 1].slice(0, 1960) + '\n… (more in My Life)'; }
+  return parts;
+}
+async function forwardAlert(dmId, e, st) {
+  for (const content of alertParts(e)) {
+    const sent = await dapi('POST', `/channels/${dmId}/messages`, { content, allowed_mentions: { parse: [] } });
+    st.sent[sent.id] = e.id;   // so a "done" reply can find the event
+  }
+}
 
 // placed: yes for matching picks on the latest log date (today's picks); fills in dollars for picks already graded as not placed
 const normalize = t => String(t || '').trim().replace(/^(?:(?:ok|okay|yeah|yep|yes|i|i've|i have|just|already|all)[\s,.!-]+)+(?=(?:done|did|finished|complete|completed|placed|bet|put in|locked in|booked|took)\b)/i, '');
@@ -83,7 +101,7 @@ async function handleReplies(st, dmId, owner) {
       || (DONE.test(text) && lastSent && Date.now() - snowTime(lastSent) < 12 * 3600e3 ? st.sent[lastSent] : null);
     try {
       if (/^(help|\?|commands|what can (you|i) (do|say)|how does this work)\??$/i.test(text)) {
-        await reply(dmId, m.id, 'Reply **done** to an alert to check it off. **placed all**, **placed parlay** or **placed oilers** marks today\'s picks as placed (**placed yesterday all** / **placed 11/12 wild** for an earlier day). Anything else goes to Claude as a "personal …" note (handled hourly, 8 AM–7 PM).');
+        await reply(dmId, m.id, 'Reply **done** to an alert to check it off. **placed all**, **placed parlay** or **placed oilers** marks today\'s picks as placed (**placed yesterday all** / **placed 11/12 wild** for an earlier day). Anything else goes to Claude as a "personal …" note (filed at the next check, 8 AM or 5 PM).');
       } else if (refEvent && DONE.test(text)) {
         const ev = await cal.get(refEvent);
         if (/^✅/.test(ev.summary || '')) { await reply(dmId, m.id, 'Already checked off.'); continue; }
@@ -110,7 +128,7 @@ async function handleReplies(st, dmId, owner) {
   }
 }
 
-module.exports = { markPlaced, normalize, DONE, PLACED };
+module.exports = { markPlaced, normalize, DONE, PLACED, reply, alertParts, forwardAlert };
 if (require.main === module) (async () => {
   if (!cal.ready || !TOKEN || !CHANNEL) { console.log('forwarder: calendar or Discord bot not configured'); return; }
   let st = null; try { st = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
@@ -134,10 +152,7 @@ if (require.main === module) (async () => {
   else if (fresh.length) {
     const dm = { id: st.dmId };
     for (const e of fresh.slice(0, 10)) {
-      const title = e.summary.replace(/^Personal:\s*/i, '');
-      const text = [`**${title}**`, when(e), clean(e.description)].filter(Boolean).join('\n');
-      const sent = await dapi('POST', `/channels/${dm.id}/messages`, { content: text.length > 1990 ? text.slice(0, 1975) + '\n… (more in My Life)' : text, allowed_mentions: { parse: [] } });
-      st.sent[sent.id] = e.id;   // so a "done" reply can find the event
+      await forwardAlert(dm.id, e, st);
       console.log('forwarded:', e.summary);
     }
   } else console.log('forwarder: nothing new');

@@ -32,7 +32,11 @@ The same history answers "buy now or wait?": the daily board, `watch list`, pric
 numbers say something (`at your target – buy`, `near its low, 2 days left – good time to buy`, `falling, 9 days left – waiting may pay`,
 `rising off its low – don't wait long`, `30% over its $100 low – no rush`), and your watches and graphs show the 3-day trend
 (`↓ $22 in 3 days`, `steady for 3 days`). Hints only describe the game's own prices; they're not a forecast.
-Posts longer than Discord's 2,000 characters (a busy board, a long `watch list`) go out as several messages (`chunks.js`), never cut off.
+Posts longer than Discord's 2,000 characters (a busy board, a long `watch list`, a long DM reply or forwarded alert, the picks lineup) go out as several messages (`chunks.js`), never cut off.
+When Gametime (and the TickPick fallback) don't answer for a game, the board, `watch list` and price graphs show its last good prices
+with their age (`$88 anywhere … (as of 6:40 AM – source didn't answer)`) instead of "n/a", and a footer says how many games
+couldn't be read; "no 4 together listed" (the source answered, nothing for 4) is told apart from "couldn't read". If no game at all
+can be read, the morning board waits and the next tick retries (until noon, then it goes out with the last prices) – `readings.js`.
 Secrets for this: `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` (the game-prices channel), `DISCORD_WEBHOOK_URL`.
 
 ## One source of truth: Bradley's Google Calendar

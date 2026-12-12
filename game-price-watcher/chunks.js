@@ -1,5 +1,6 @@
 // Discord caps a message at 2,000 characters. Long posts (a busy price board, a long "watch list") are split at line
 // breaks into as many messages as it takes, instead of being cut off mid-line and losing the end (best value, footer).
+// Used by the price board and alerts (watch.js), command replies (commands.js), DMs (forward.js) and the picks lineup (picks.js).
 'use strict';
 /** text → array of pieces, each at most max characters, split between lines (a single over-long line is hard-cut). */
 function chunks(text, max = 1990) {
@@ -13,4 +14,10 @@ function chunks(text, max = 1990) {
   if (cur.trim()) out.push(cur);
   return out.length ? out : [''];
 }
-module.exports = { chunks };
+/** Send text as one or more messages, in order: send(piece, i) for each chunk. Returns what each send returned. */
+async function sendChunks(text, send, max) {
+  const out = [], parts = chunks(text, max);
+  for (let i = 0; i < parts.length; i++) out.push(await send(parts[i], i));
+  return out;
+}
+module.exports = { chunks, sendChunks };

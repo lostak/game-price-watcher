@@ -25,6 +25,7 @@ const Teams = require('./teams');   // every NBA/NFL/NHL team + Gametime slug
 const { findGame } = require('./gt');
 const Mutes = require('./mutes');
 const { chunks } = require('./chunks');
+const Readings = require('./readings');   // the last good prices, with their age, when a source didn't answer
 const { lowNote, gameHint } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" next to each price, and a buy-or-wait hint
 const TZ = 'America/Denver';
 const WANTS = 'wants.json', STATE = 'state/discord.json', GAMES = 'state/games.json', SEEN = 'state/seen.json';
@@ -126,8 +127,8 @@ const money = n => '$' + Math.round(n);
   let changed = false, report = false, graphs = false;
   const hist = readJson('state/history.json', {});
   const hint = (g, k, l) => { const h = gameHint(hist[k], l, { date: g.date, target: g.target }); return h ? ' – 💡 ' + h : ''; };
-  const describe = g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, l = (seen[k] || {}).last || {}, ln = (i, v) => { const n = lowNote(hist[k], i, v.price); return n ? ` (${n})` : ''; };
-    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}${hint(g, k, l)}`; };
+  const describe = g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, l = Readings.reading(seen[k]), ln = (i, v) => { const n = lowNote(hist[k], i, v.price); return n ? ` (${n})` : ''; };
+    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}${l.status === 'none' ? ' – none listed for 4 together' : ''}${hint(g, k, l)}${Readings.note(l)}`; };
   for (const msg of msgs) {
     st.last = msg.id;
     // a /slash command: the Cloudflare helper answers Discord with "⏳ `<command>` …"; that reply carries the command text
