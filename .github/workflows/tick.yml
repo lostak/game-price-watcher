@@ -40,13 +40,14 @@ jobs:
           DISCORD_BOT_TOKEN: '${{ secrets.DISCORD_BOT_TOKEN }}'
           DISCORD_CHANNEL_ID: '${{ secrets.DISCORD_CHANNEL_ID }}'
         run: node forward.js || echo "::warning::Calendar → Discord DM forward failed – see log."
-      - name: Watchdog (golf + powder loops, and the morning betting slate)
+      - name: Watchdog (golf + powder loops, the Task guardian, and the desktop PC's local jobs)
         env:
           GH_API_TOKEN: '${{ github.token }}'
           GCAL_SA_KEY: '${{ secrets.GCAL_SA_KEY }}'
           GCAL_CALENDAR_ID: '${{ secrets.GCAL_CALENDAR_ID }}'
           DISCORD_BOT_TOKEN: '${{ secrets.DISCORD_BOT_TOKEN }}'
           DISCORD_CHANNEL_ID: '${{ secrets.DISCORD_CHANNEL_ID }}'
+          DESKTOP_HEARTBEAT: '${{ vars.DESKTOP_HEARTBEAT }}'
         run: node watchdog.js "lostak/golf-watcher:tick.yml,lostak/powder-report:powder-report.yml" --slate || echo "::warning::watchdog failed"
       - name: Morning brief (from 6:45 AM, once a day; waits for the betting slate until 7:15)
         env:

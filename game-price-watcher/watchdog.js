@@ -2,7 +2,8 @@
 // 6 AM and 10 PM Denver), and again when it's back. With --slate (game-price-watcher only, it has the calendar) it also
 // checks that the Claude "Task guardian" is still running (the guardian re-runs every other missed Claude task).
 // Usage: node watchdog.js "owner/repo:workflow.yml,owner/repo:workflow.yml" [--slate]
-// Env: GH_API_TOKEN, DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID (any channel in the server), optional DISCORD_OWNER_ID.
+// Env: GH_API_TOKEN, DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID (any channel in the server), optional DISCORD_OWNER_ID,
+// optional DESKTOP_HEARTBEAT (repo variable the desktop PC sets every 30 minutes; see desktopAlerts).
 // Copied into golf-watcher (which watches game-price-watcher), so the two cover each other.
 'use strict';
 const fs = require('fs');
@@ -48,7 +49,30 @@ function guardianAlert(last, now, alerted) {
     `Missed Claude tasks aren't being re-run until it's back. Command Center is already watching for this; you'll get one ` +
     `message per outage, not one every 5 minutes.` };
 }
-if (require.main !== module) { module.exports = { guardianAlert, GUARDIAN_STALE_H }; return; }
+// Pure: what to DM about the desktop PC (DESKTOP-R6DRIIT runs Bradley's local jobs from Windows Task Scheduler since
+// Dec 11, 2026: email autopilot, bills, idea watch, setup check…). Every 30 minutes it sets the repo variable
+// DESKTOP_HEARTBEAT to "<UTC ISO> | failed: <job names or none>". Returns { msgs, st } with the new state.
+const DESKTOP_STALE_H = 3;
+function desktopAlerts(hb, now, st, daytime) {
+  const msgs = [], out = { ...st };
+  const m = String(hb || '').match(/^\s*(\S+)\s*\|\s*failed:\s*(.*)$/);
+  if (!m || !Number.isFinite(Date.parse(m[1]))) return { msgs, st: out };   // not set up yet
+  const last = Date.parse(m[1]), ageH = (now - last) / 36e5;
+  const failed = m[2].trim().toLowerCase() === 'none' ? '' : m[2].trim();
+  if (ageH > DESKTOP_STALE_H) {
+    if (!out.desktopDown && daytime) {
+      const when = new Date(last).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' });
+      msgs.push(`🖥 **Desktop jobs stopped** – no check-in from your desktop since ${when}. The local jobs (email autopilot, bills, idea watch, setup check) wait until the PC is on and signed in to Windows.`);
+      out.desktopDown = m[1];
+    }
+    return { msgs, st: out };
+  }
+  if (out.desktopDown) { msgs.push('✅ **Desktop jobs are running again.**'); delete out.desktopDown; }
+  if (failed && failed !== out.desktopFailed) msgs.push(`⚠ **Local job failed on the desktop:** ${failed}. Its log is in E:\\Claude\\local-tasks\\logs. The next run usually fixes it, and Command Center checks it every morning.`);
+  if (failed) out.desktopFailed = failed; else delete out.desktopFailed;
+  return { msgs, st: out };
+}
+if (require.main !== module) { module.exports = { guardianAlert, GUARDIAN_STALE_H, desktopAlerts }; return; }
 
 (async () => {
   if (!TOKEN || !CHANNEL) console.log('watchdog: Discord bot not configured – alerts fall back to calendar popups');
@@ -91,6 +115,13 @@ if (require.main !== module) { module.exports = { guardianAlert, GUARDIAN_STALE_
         console.log('watchdog: guardian stale');
       } else console.log('watchdog: guardian last ran ' + (Number.isFinite(last) ? new Date(last).toISOString() : 'unknown'));
     }
+  }
+  // Desktop PC heartbeat (see desktopAlerts): one DM when it stops, one when it's back, one per new set of failed jobs.
+  if (process.argv.includes('--slate') && process.env.DESKTOP_HEARTBEAT) {
+    const { msgs, st: next } = desktopAlerts(process.env.DESKTOP_HEARTBEAT, Date.now(), st, daytime);
+    for (const msg of msgs) await dm(st, msg).catch(e => console.log('watchdog: desktop DM failed ' + e.message));
+    for (const k of ['desktopDown', 'desktopFailed']) { if (k in next) st[k] = next[k]; else delete st[k]; }
+    console.log('watchdog: desktop heartbeat ' + process.env.DESKTOP_HEARTBEAT.split('|')[0].trim() + (msgs.length ? ` (${msgs.length} DM)` : ''));
   }
   // Credentials: once an hour, check the two things every alert depends on, and report each through the OTHER one.
   if (process.argv.includes('--slate') && (!st.credsAt || Date.now() - Date.parse(st.credsAt) > 55 * 60e3)) {
