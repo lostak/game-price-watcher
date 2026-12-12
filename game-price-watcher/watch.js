@@ -22,6 +22,7 @@ const Elsewhere = require('./elsewhere');   // hourly "from" prices on TickPick/
 const { lowNote, trendNote, buyHint, gameHint } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9", "↓ $22 in 3 days" and a buy-or-wait hint from the game's own price history
 const Readings = require('./readings');   // last good prices (with their age) when a source doesn't answer; 'nothing listed' vs 'couldn't read'
 const Seats = require('./seats');   // "sold out for 4" / "4 together are back" / "no longer listed" alerts, confirmed on 2 checks
+const WatchLine = require('./watchline');   // WATCH: lines (game, targets, min move) – shared with commands.js
 const gcal = require('./gcal');   // Bradley's calendar: TEAMS from "Personal: life settings", manual games from "Personal: ticket watch", log + alert events
 
 const DRY = process.argv.includes('--dry');
@@ -46,6 +47,14 @@ function addDays(dateStr, n) { const d = new Date(dateStr + 'T12:00:00Z'); d.set
 function niceDate(dateStr) { const d = new Date(dateStr + 'T12:00:00Z'); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
 function money(n) { return '$' + Math.round(n); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// A Discord post that fails (after notify's retry) is logged, not thrown: the run still saves prices, history and the alert
+// state of everything that WAS posted (the workflow only commits state when the run succeeds), so one bad post never makes
+// earlier alerts repeat every 5 minutes. The caller puts back what the failed post would have marked as told.
+const postFailures = [];
+async function tryPost(what, fn) {
+  try { await fn(); return true; }
+  catch (e) { postFailures.push(what); console.log(`Discord ${what} failed – will try again next check: ${e.message.slice(0, 160)}`); return false; }
+}
 
 // ---------- schedule discovery (home games from the public team pages) ----------
 // TickPick event URLs look like /buy-denver-nuggets-vs-phoenix-suns-tickets-ball-arena-11-20-26-7pm/6512345/ (home team first)
@@ -244,10 +253,22 @@ async function readSite(ctx, site, game, team) {
 // ---------- alerts ----------
 // embeds: [{ text, name, png }] – a game's lines with its price sparkline inside the same Discord embed (10 per message).
 const discordMd = t => t.replace(/\*([^*\n]+)\*/g, '**$1**');
+// One retry for a Discord hiccup (rate limit 429, 5xx, network error), waiting what Discord asks for (capped at 10 s).
+const RETRY_MS = +process.env.DISCORD_RETRY_MS || 2000;
+async function send(url, opts) {
+  for (let i = 0; ; i++) {
+    let r = null, err = null;
+    try { r = await fetch(url, opts); } catch (e) { err = e; }
+    if (r && (r.ok || (r.status !== 429 && r.status < 500))) return r;
+    if (i >= 1) { if (r) return r; throw err; }
+    const ra = r && +(r.headers && r.headers.get && r.headers.get('retry-after'));
+    await sleep(Math.min(10000, ra > 0 ? ra * 1000 : RETRY_MS));
+  }
+}
 async function notify(text, embeds = []) {
   const discord = process.env.DISCORD_WEBHOOK_URL;
   if (!discord) throw new Error('DISCORD_WEBHOOK_URL not set');
-  const post = async (url, body, name) => { if (!url) return; const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(name + ' post failed ' + r.status); };
+  const post = async (url, body, name) => { if (!url) return; const r = await send(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(name + ' post failed ' + r.status); };
   const parts = chunks(discordMd(text)), content = parts.pop();   // a long board goes out as several messages, never cut off
   for (const p of parts) await post(discord, { content: p }, 'Discord');
   if (!embeds.length) return post(discord, { content }, 'Discord');
@@ -256,7 +277,7 @@ async function notify(text, embeds = []) {
     fd.append('payload_json', JSON.stringify({ content: i ? '' : content, embeds: batch.map(x => ({ description: discordMd(x.text).slice(0, 4000), color: 0x3987e5, ...(x.png ? { image: { url: 'attachment://' + x.name } } : {}) })),
       attachments: withImg.map((x, j) => ({ id: j, filename: x.name })) }));
     withImg.forEach((x, j) => fd.append(`files[${j}]`, new Blob([x.png], { type: 'image/png' }), x.name));
-    const r = await fetch(discord, { method: 'POST', body: fd });
+    const r = await send(discord, { method: 'POST', body: fd });
     if (!r.ok) { console.log('Discord embed post failed ' + r.status + ' ' + (await r.text()).slice(0, 200)); if (!i) for (const p of chunks([content, ...embeds.map(x => discordMd(x.text))].join('\n'))) await post(discord, { content: p }, 'Discord'); return; }
   }
 }
@@ -276,11 +297,16 @@ function saveCharts(embeds) { for (const x of embeds) if (x.png) { fs.mkdirSync(
 //   down 3%+ from the last price posted → a post ("⭐ new low" when it's under every price seen),
 //   up 10%+ from the last price posted  → one post that those seats are gone (3%+ is enough when it goes back over the target),
 //   anything smaller (two listings trading places, cents-level wobble) → nothing.
+// Every move (the first drop too) must also be at least `minMove` dollars per ticket (wants.json, default $5; a watch's own
+// "min $X" wins; "min 0" turns it off), so a 20% drop on a $14 ticket ($2.80) stays quiet. Crossing the target is never held
+// back by the floor or the 3%: a price that reaches the target always alerts, and one that goes back over it (3%+) says so.
 // A target already met on the very first check alerts at once (a price that's gone by the next check would never be told).
-const FOLLOW = 0.03, GONE = 0.10;
-function judge(tier, price, target, now) {
+const FOLLOW = 0.03, GONE = 0.10, MIN_MOVE = 5;
+const minMoveFor = g => [g && g.min, CFG.minMove, MIN_MOVE].find(v => v != null && v !== '' && isFinite(v)) * 1;
+function judge(tier, price, target, now, minMove = minMoveFor()) {
   // tier = state for this tier: { first, low, lowDate, alerted, sent }
-  const drop = (CFG.dropPct || 20) / 100, r = Math.round;
+  const drop = (CFG.dropPct || 20) / 100, r = Math.round, floor = Math.max(0, +minMove || 0);
+  const need = (ref, pct) => Math.max(ref * pct, floor);                           // a move has to clear the % and the $ floor
   if (!tier.first) {
     Object.assign(tier, { first: price, low: price, lowDate: now, alerted: null });
     if (!(target && price <= target)) return null;                                  // the baseline, silently
@@ -291,13 +317,14 @@ function judge(tier, price, target, now) {
   if (price < tier.low) { tier.low = price; tier.lowDate = now; }
   if (tier.alerted) {                                                               // already alerted: follow it
     const last = tier.sent || tier.alerted;
-    const tgt = target && price <= target ? ` – at or under your $${target} target` : '';
-    if (price <= last * (1 - FOLLOW)) {
+    const met = target && price <= target, tgt = met ? ` – at or under your $${target} target` : '';
+    const reached = met && last > target;                                           // just crossed under the target: always told, however small the move
+    if (reached || price <= last - need(last, FOLLOW)) {
       tier.sent = price;
       return { kind: 'update', dir: 'down', why: `${price < prevLow ? '⭐ new low – ' : '↓ '}down $${r(last - price)} from $${r(last)}${tgt}` };
     }
     const overTarget = target && last <= target && price > target;
-    if (price >= last * (1 + (overTarget ? FOLLOW : GONE))) {
+    if (price >= last + (overTarget ? last * FOLLOW : need(last, GONE))) {
       tier.sent = price;
       return { kind: 'update', dir: 'up', why: `↑ up $${r(price - last)} from $${r(last)} – those seats are gone${overTarget ? `, back over your $${target} target` : ''}` };
     }
@@ -305,7 +332,7 @@ function judge(tier, price, target, now) {
   }
   let why = null;
   if (target && price <= target) why = `at or under your $${target} target`;
-  else if (price <= prevLow * (1 - drop)) why = `${r((1 - price / prevLow) * 100)}% below the $${r(prevLow)} low`;
+  else if (price <= prevLow - need(prevLow, drop)) why = `${r((1 - price / prevLow) * 100)}% below the $${r(prevLow)} low ($${r(prevLow - price)} less)`;
   if (!why) return null;
   tier.alerted = price; tier.sent = price;
   return { kind: 'drop', why };
@@ -318,7 +345,7 @@ async function launch() {
   catch (e) { dbg('system Chrome not available (' + e.message.split('\n')[0] + '), using Playwright Chromium'); return chromium.launch({ args, headless }); }
 }
 
-if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, parseGtHomeEvents, gametimeBest, extractListings, seatsFour, isLower, judge, CFG }; return; }
+if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, parseGtHomeEvents, gametimeBest, extractListings, seatsFour, isLower, judge, minMoveFor, CFG }; return; }
 
 (async () => {
   const today = localDate(), until = addDays(today, CFG.daysAhead || 14), nowIso = new Date().toISOString();
@@ -351,11 +378,7 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       watchEv = await gcal.findByTitle('Personal: ticket watch', 'ticket watch');
       const d = watchEv ? watchEv.description || '' : '';
       CFG.muted = Mutes.parse(d);
-      for (const m of d.matchAll(/^\s*WATCH:\s*(\d{4}-\d{2}-\d{2})\s+(.+?)\s+(?:vs\.?|@|at)\s+(.+?)\s*(?:\|(.*))?$/gim)) {
-        const target = {}; const t = m[4] || '';
-        const a = t.match(/all\s*\$?(\d+)/i), l = t.match(/lower\s*\$?(\d+)/i); if (a) target.all = +a[1]; if (l) target.lower = +l[1];
-        CFG.games.push({ team: m[2], opponent: m[3].trim(), date: m[1], target: Object.keys(target).length ? target : undefined });
-      }
+      CFG.games.push(...WatchLine.parse(d));   // WATCH: date team vs opp | all $80 | lower $150 | min $10
     } catch (e) { console.log('Calendar read failed: ' + e.message.slice(0, 120)); }
   }
   try {
@@ -368,10 +391,10 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       else errors.push('schedule discovery found no games');
     }
     // manual games (calendar WATCH lines / wants.json): any NBA/NFL/NHL team, home or away – found on that team's Gametime schedule
-    cache.games = cache.games.filter(g => !g.manual).map(({ target, watched, ...g }) => g);   // manual watches are rebuilt every run, so a "stop" sticks
+    cache.games = cache.games.filter(g => !g.manual).map(({ target, watched, min, ...g }) => g);   // manual watches are rebuilt every run, so a "stop" sticks
     for (const g of CFG.games || []) {
       const hit = cache.games.find(x => x.team === g.team && x.date === g.date);
-      if (hit) { Object.assign(hit, { target: g.target, opponent: g.opponent && g.opponent !== 'TBD' ? g.opponent : hit.opponent, watched: true }); continue; }
+      if (hit) { Object.assign(hit, { target: g.target, min: g.min, opponent: g.opponent && g.opponent !== 'TBD' ? g.opponent : hit.opponent, watched: true }); continue; }
       const entry = Object.assign({ venue: (CFG.teams.find(t => t.name === g.team) || {}).venue, manual: true }, g);
       const t = Teams.byName(g.team) || ((Teams.parse(g.team)[0] || {}).teams || [])[0];
       if (t) try {
@@ -416,8 +439,9 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       }
       for (const [tier, val] of [['all', all], ['lower', lower]]) {
         if (!val) continue;
-        const j = judge(st[tier], val.price, g.target && g.target[tier], today);
-        if (j) alerts.push({ g, tier, val, why: j.why, kind: j.kind, other: tier === 'all' ? lower : all });
+        const before = JSON.stringify(st[tier] || {});                 // put back if the post fails, so the next check alerts again
+        const j = judge(st[tier], val.price, g.target && g.target[tier], today, minMoveFor(g));
+        if (j) alerts.push({ g, tier, val, why: j.why, kind: j.kind, other: tier === 'all' ? lower : all, undo: () => { st[tier] = JSON.parse(before); } });
       }
     }
     await ctx.close();
@@ -428,13 +452,14 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
     for (const c of checks) {
       const ev = odd ? null : c.ev, gone = ev === 'gone';
       Readings.record(c.st, { at: nowIso, all: c.all, lower: c.lower, answered: c.answered, gone, error: gone ? 'no longer listed on the source' : c.error });   // the board still says what the source said
+      const before = JSON.stringify(c.st.seats || null);
       const a = Seats.observe(c.st, ev, { at: nowIso, all: c.all, lower: c.lower, url: c.url });
-      if (a) seatAlerts.push({ g: c.g, ...a });
+      if (a) seatAlerts.push({ g: c.g, ...a, undo: () => { const b = JSON.parse(before); if (b) c.st.seats = b; else delete c.st.seats; } });
     }
     if (seatAlerts.length) {
       const text = Seats.message(seatAlerts, { qty: QTY, niceDate });
       console.log('\n' + text);
-      if (!DRY) await notify(text);
+      if (!DRY && !await tryPost('seat alert', () => notify(text))) seatAlerts.forEach(a => a.undo());
     }
     if (alerts.length) {
       const lines = [alerts.some(a => a.kind === 'drop') ? '🚨 *TICKET DROP*' : '🎟 *Ticket price update*'], mine = [];
@@ -453,8 +478,9 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       const embeds = await gameEmbeds(browser, mine, hist);
       const text = lines.join('\n');
       console.log('\n' + text + (mine.length ? '\n' + mine.map(m => m.text).join('\n') : ''));
-      if (!DRY) await notify(text, embeds); else saveCharts(embeds);
-      if (!DRY && gcal.ready) for (const a of alerts.filter(x => x.kind === 'drop')) {   // calendar gets the drop, not every follow-up
+      const posted = DRY ? (saveCharts(embeds), true) : await tryPost('price alert', () => notify(text, embeds));
+      if (!posted) alerts.forEach(a => a.undo());                     // not told: the next check alerts again instead of going quiet
+      if (posted && !DRY && gcal.ready) for (const a of alerts.filter(x => x.kind === 'drop')) {   // calendar gets the drop, not every follow-up
         try { await gcal.insert({ summary: `Personal: ticket drop – ${a.g.team} vs ${a.g.opponent} ${niceDate(a.g.date)} – ${money(a.val.price)}/ticket for ${QTY}${a.tier === 'lower' ? ' (lower bowl)' : ''}`, when: gcal.nextQuarter(),
           description: `${money(a.val.price)}/ticket, ${money(a.val.price * QTY)} for ${QTY} (all-in) – ${a.tier === 'lower' ? 'lower bowl' : 'anywhere'} sec ${a.val.section}${a.val.row ? ' row ' + a.val.row : ''} on ${a.val.site}\n${a.why}\n${a.other ? (a.tier === 'lower' ? 'Anywhere' : 'Lower bowl') + ': ' + money(a.other.price) + ' (sec ' + a.other.section + ')\n' : ''}${a.val.url}\nPrices move – confirm before buying.` }); }
         catch (e) { console.log('Calendar alert event failed: ' + e.message.slice(0, 120)); }
@@ -506,12 +532,12 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       });
       if (bestAll) lines.push(`BEST VALUE: ${bestAll.g.team} vs ${bestAll.g.opponent} ${niceDate(bestAll.g.date)} ${money(bestAll.price)}` + (bestLower ? ` · lower bowl: ${bestLower.g.team} vs ${bestLower.g.opponent} ${niceDate(bestLower.g.date)} ${money(bestLower.price)}` : ''));
       if (Readings.footer(readings)) lines.push(Readings.footer(readings));
-      lines.push('Set a target here: "watch Nuggets vs Suns Nov 20 under 80 lower under 150". Alerts fire on 20%+ drops anyway.');
+      lines.push(`Set a target here: "watch Nuggets vs Suns Nov 20 under 80 lower under 150". Alerts fire on ${CFG.dropPct || 20}%+ drops (and at least ${money(minMoveFor())}/ticket) anyway.`);
       if (mine.length) lines.push('*Your watches:*');
       const embeds = await gameEmbeds(browser, mine, hist);
       const text = lines.join('\n');
       console.log('\n' + text + (mine.length ? '\n' + mine.map(m => m.text).join('\n') : ''));
-      if (!DRY) { await notify(text, embeds); writeJson(REPORT_FILE, { ...cur, _date: today }); } else saveCharts(embeds);
+      if (!DRY) { if (await tryPost('price board', () => notify(text, embeds))) writeJson(REPORT_FILE, { ...cur, _date: today }); } else saveCharts(embeds);   // not marked sent: the next tick tries again
     }
     // "price graph …" requests from Discord/Pocket (files written by commands.js): sparklines for any tracked game, asked for or not
     const GR_DIR = path.join(STATE_DIR, 'graph-requests');
@@ -536,18 +562,17 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
       const embeds = await gameEmbeds(browser, items, hist);
       console.log(`Graph request(s): ${keys.join(', ')}`);
       const note = reqs.map(f => readJson(path.join(GR_DIR, f), {}).note).find(Boolean);   // optional custom header
-      if (!DRY) { await notify(note || '📈 *Price graphs*', embeds); for (const f of reqs) fs.unlinkSync(path.join(GR_DIR, f)); } else saveCharts(embeds);
+      if (!DRY) { if (await tryPost('price graphs', () => notify(note || '📈 *Price graphs*', embeds))) for (const f of reqs) fs.unlinkSync(path.join(GR_DIR, f)); } else saveCharts(embeds);   // kept for the next check
     }
     if (errors.length) console.log('errors: ' + errors.join('; '));
     if (!DRY) {
       // tell him once a day if nothing could be read at all
       const allFailed = upcoming.length && !Object.values(seen).some(s => s.last && s.last.at === nowIso && (s.last.all || s.last.lower));
       if (allFailed && (!seen._failNotified || Date.now() - Date.parse(seen._failNotified) > 24 * 3600e3)) {
-        seen._failNotified = nowIso;
-        await notify('⚠️ Game price watcher could not read any ticket listings: ' + errors.slice(0, 4).join('; '));
+        if (await tryPost('read-failure notice', () => notify('⚠️ Game price watcher could not read any ticket listings: ' + errors.slice(0, 4).join('; ')))) seen._failNotified = nowIso;
       }
-      writeJson(SEEN_FILE, seen); writeJson(HIST_FILE, hist); if (EW.at) Elsewhere.write(EW); writeJson(GAMES_FILE, { ...cache, games: cache.games.filter(g => !g.manual).map(({ target, watched, ...g }) => g) });
+      writeJson(SEEN_FILE, seen); writeJson(HIST_FILE, hist); if (EW.at) Elsewhere.write(EW); writeJson(GAMES_FILE, { ...cache, games: cache.games.filter(g => !g.manual).map(({ target, watched, min, ...g }) => g) });
     }
-    console.log(`\nDone: ${upcoming.length} game(s) checked, ${alerts.length} alert(s); errors: ${errors.length ? errors.length : 'none'}`);
+    console.log(`\nDone: ${upcoming.length} game(s) checked, ${alerts.length} alert(s); errors: ${errors.length ? errors.length : 'none'}${postFailures.length ? '; Discord posts that failed (retried next check): ' + postFailures.join(', ') : ''}`);
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

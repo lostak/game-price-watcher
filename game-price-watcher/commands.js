@@ -5,6 +5,7 @@
 // Things Bradley can post (any NBA, NFL or NHL team, home or away):
 //   watch Nuggets vs Suns Nov 20 under 80 lower under 150   → watch that game (even if it's more than 14 days out) with targets
 //   watch Avs Sat                                            → the Avs game that Saturday
+//   watch Broncos Dec 20 min 10                              → that game, but no posts for moves under $10/ticket (min 0 = any move)
 //   watch Broncos vs Raiders                                 → next game against them
 //   watch Lakers vs Celtics Dec 25   /   watch Broncos @ Chiefs   /   watch Maple Leafs   → any team's game, anywhere
 //   (shared nicknames: "NHL Kings" or "LA Kings", "NFL Jets" or "Winnipeg Jets")
@@ -24,6 +25,7 @@ const gcal = require('./gcal');   // when configured, WATCH: lines on the "Perso
 const Teams = require('./teams');   // every NBA/NFL/NHL team + Gametime slug
 const { findGame } = require('./gt');
 const Mutes = require('./mutes');
+const WatchLine = require('./watchline');   // WATCH: lines (game | all $X | lower $Y | min $Z) – the same parser watch.js uses
 const { chunks } = require('./chunks');
 const Readings = require('./readings');   // the last good prices, with their age, when a source didn't answer
 const { lowNote, gameHint } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" next to each price, and a buy-or-wait hint
@@ -54,9 +56,9 @@ function parseDate(text, t = today()) {
   if (m[6]) return nextOf(+m[6], +m[7]);
   return nextOf(MONTHS.indexOf(m[8].toLowerCase()) + 1, +m[9]);
 }
-function parseOpponent(text) { const m = text.match(/\b(?:vs\.?|v|against|@)\s+([A-Za-z][A-Za-z .'-]*?)(?=\s+(?:on|at|under|lower|today|tomorrow|sun|mon|tue|wed|thu|fri|sat|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)|\s*$)/i); return m ? m[1].trim() : null; }
+function parseOpponent(text) { const m = text.match(/\b(?:vs\.?|v|against|@)\s+([A-Za-z][A-Za-z .'-]*?)(?=\s+(?:on|at|under|lower|min|today|tomorrow|sun|mon|tue|wed|thu|fri|sat|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d)|\s*$)/i); return m ? m[1].trim() : null; }
 function parseTargets(text) {
-  const t = text.toLowerCase(), out = {};
+  const t = WatchLine.stripMin(text).toLowerCase(), out = {};
   const lower = t.match(/\blower(?: bowl)?\s*(?:under|below|<|at|target)?\s*\$?(\d+)/); if (lower) out.lower = +lower[1];
   const rest = t.replace(/\blower(?: bowl)?\s*(?:under|below|<|at|target)?\s*\$?\d+/, '');
   const all = rest.match(/\b(?:under|below|<|target|anywhere)\s*\$?(\d+)/); if (all) out.all = +all[1];
@@ -65,7 +67,7 @@ function parseTargets(text) {
 // "target Broncos 150", "target Seahawks Dec 13 lower 300", "change the Nuggets target to 90" → { all, lower } (null when absent).
 // Dates and the digits in "49ers" / "76ers" are dropped first so they're never read as a price.
 function targetAmounts(text) {
-  const nums = String(text || '').toLowerCase().replace(/\b(76|49)ers\b/g, '').replace(/\b(today|tomorrow|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?)\b/g, '');
+  const nums = WatchLine.stripMin(text).toLowerCase().replace(/\b(76|49)ers\b/g, '').replace(/\b(today|tomorrow|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?)\b/g, '');
   const lowM = nums.match(/\blower(?: bowl)?(?: target)?\s*(?:under|below|<|at|to|=|:|of|is)?\s*\$?(\d+)/);
   const allM = nums.replace(lowM ? lowM[0] : '\u0000', '').match(/\$?(\d+)(?!.*\d)/);
   return { all: allM ? +allM[1] : null, lower: lowM ? +lowM[1] : null };
@@ -78,6 +80,7 @@ const HELP = ['🎟️ **Ticket watcher** – prices for 4 seats together, any N
   '• `watch Avs Sat` · `watch Broncos vs Raiders` (next meeting) · `watch Maple Leafs` (next game) · `watch Broncos @ Chiefs`',
   '• shared nicknames need a league or city: `NHL Kings`, `LA Kings`, `NFL Jets`',
   '• `target Broncos 150` · `target Seahawks Dec 13 lower 300` · `clear target Broncos`',
+  '• `watch Broncos Dec 20 min 10` – skip posts for moves under $10/ticket on that game (default $5; `min 0` = any move)',
   '• `stop Nuggets Nov 20` · `stop Nuggets` · `stop all` · `resume Nuggets` · `resume all`',
   '• `watch list` – what\'s watched, latest prices, targets and a 💡 buy-or-wait hint · `report` – the full price board now',
   '• `price graph Nuggets vs Suns` (or `graph Lakers`, `graph all`) – price-history sparklines',
@@ -107,10 +110,7 @@ const money = n => '$' + Math.round(n);
     watchEv = await gcal.findByTitle('Personal: ticket watch', 'ticket watch');
     const d = watchEv ? watchEv.description || '' : '';
     cfg.games = [];
-    for (const m of d.matchAll(/^\s*WATCH:\s*(\d{4}-\d{2}-\d{2})\s+(.+?)\s+(?:vs\.?|@|at)\s+(.+?)\s*(?:\|(.*))?$/gim)) {
-      const target = {}; const t = m[4] || ''; const a = t.match(/all\s*\$?(\d+)/i), l = t.match(/lower\s*\$?(\d+)/i); if (a) target.all = +a[1]; if (l) target.lower = +l[1];
-      cfg.games.push({ team: m[2], opponent: m[3].trim(), date: m[1], target: Object.keys(target).length ? target : undefined });
-    }
+    cfg.games = WatchLine.parse(d);
     cfg.muted = Mutes.parse(d);
     otherLines = d.split('\n').filter(l => !/^\s*(WATCH:|MUTE:|TICKET-WATCH)/.test(l) && l.trim());
     if (!otherLines.length) otherLines = ['Games to watch for 4 tickets (the game-price-watcher checks TickPick every 5 minutes). Home games in the next 14 days are watched automatically; add a line to watch another or set targets.'];
@@ -128,7 +128,7 @@ const money = n => '$' + Math.round(n);
   const hist = readJson('state/history.json', {});
   const hint = (g, k, l) => { const h = gameHint(hist[k], l, { date: g.date, target: g.target }); return h ? ' – 💡 ' + h : ''; };
   const describe = g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, l = Readings.reading(seen[k]), ln = (i, v) => { const n = lowNote(hist[k], i, v.price); return n ? ` (${n})` : ''; };
-    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}${l.status === 'none' ? ' – none listed for 4 together' : ''}${hint(g, k, l)}${Readings.note(l)}`; };
+    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}${g.min != null ? (g.min > 0 ? ` (moves under ${money(g.min)} ignored)` : ' (every move posts)') : ''}${l.status === 'none' ? ' – none listed for 4 together' : ''}${hint(g, k, l)}${Readings.note(l)}`; };
   for (const msg of msgs) {
     st.last = msg.id;
     // a /slash command: the Cloudflare helper answers Discord with "⏳ `<command>` …"; that reply carries the command text
@@ -232,17 +232,18 @@ const money = n => '$' + Math.round(n);
     if (!game) { await reply(`Couldn't find a ${teamObj.full} game${opp ? ' vs ' + opp : ''} on Gametime yet. Add the date: "watch ${team} vs ${opp || 'Suns'} Nov 20".`); continue; }
     const prev = cfg.games.find(g => g.team === game.team && g.date === game.date);   // re-watching keeps the other target
     const entry = { team: game.team, opponent: game.opponent, date: game.date }; if (targets || (prev && prev.target)) entry.target = { ...(prev && prev.target), ...targets };
+    const min = WatchLine.parseMin(text); if (min != null) entry.min = min; else if (prev && prev.min != null) entry.min = prev.min;   // "min 10": ignore moves under $10/ticket
     cfg.muted = Mutes.remove(cfg.muted, { team: game.team, date: game.date });   // asking for a game un-mutes it (an "all" mute stays; his own watch is never muted)
     cfg.games = cfg.games.filter(g => !(g.team === entry.team && g.date === entry.date));
     cfg.games.push(entry); cfg.games.sort((a, b) => a.date.localeCompare(b.date));
     changed = true;
-    await reply(`Got it – watching ${describe(entry)}${game.venue && !game.home && !/ball arena|empower/i.test(game.venue) ? ' at ' + game.venue : ''}. Checking every 5 minutes, 5 AM–10 PM; I'll post here when it drops${targets ? ' or hits your target' : ''}.`);
+    await reply(`Got it – watching ${describe(entry)}${game.venue && !game.home && !/ball arena|empower/i.test(game.venue) ? ' at ' + game.venue : ''}. Checking every 5 minutes, 5 AM–10 PM; I'll post here when it drops${targets ? ' or hits your target' : ''}${min != null ? (min > 0 ? `, ignoring moves under ${money(min)}/ticket` : ', on any move (no $ minimum)') : ''}.`);
   }
   fs.mkdirSync('state', { recursive: true });
   if (!TEXT) fs.writeFileSync(STATE, JSON.stringify(st));
   if (changed) cfg.games = cfg.games.filter(g => g.date >= today());
   if (changed && gcal.ready) {
-    const body = [...otherLines, ...cfg.muted.map(Mutes.line), ...cfg.games.map(g => `WATCH: ${g.date} ${g.team} vs ${g.opponent}${g.target ? ' | ' + [g.target.all && 'all $' + g.target.all, g.target.lower && 'lower $' + g.target.lower].filter(Boolean).join(' | ') : ''}`), 'TICKET-WATCH'].join('\n');
+    const body = [...otherLines, ...cfg.muted.map(Mutes.line), ...cfg.games.map(WatchLine.line), 'TICKET-WATCH'].join('\n');
     if (watchEv) await gcal.patch(watchEv.id, { description: body }); else await gcal.insert({ summary: 'Personal: ticket watch', description: body, when: new Date(), popup: null });
     console.log('calendar ticket watch updated'); fs.writeFileSync(WANTS, JSON.stringify(cfg, null, 2) + '\n'); process.exit(3);
   }
