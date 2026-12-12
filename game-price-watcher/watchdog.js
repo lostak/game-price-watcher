@@ -1,6 +1,6 @@
 // Watchdog: DMs Bradley on Discord when another watcher's 5-minute loop stops (no run for 20+ minutes between
 // 6 AM and 10 PM Denver), and again when it's back. With --slate (game-price-watcher only, it has the calendar) it also
-// checks that the Claude "Task guardian" is still running (the guardian re-runs every other missed Claude task).
+// checks the desktop PC's local jobs through the DESKTOP_HEARTBEAT repo variable (they replaced the Claude "Task guardian").
 // Usage: node watchdog.js "owner/repo:workflow.yml,owner/repo:workflow.yml" [--slate]
 // Env: GH_API_TOKEN, DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID (any channel in the server), optional DISCORD_OWNER_ID,
 // optional DESKTOP_HEARTBEAT (repo variable the desktop PC sets every 30 minutes; see desktopAlerts).
@@ -38,17 +38,6 @@ async function dmDiscord(st, text) {
   await dapi('POST', `/channels/${st.dmId}/messages`, { content: text, allowed_mentions: { parse: [] } });
 }
 
-// Pure: the DM to send about the Task guardian, or null. last = its LAST RUN stamp (ms), alerted = key already DMed.
-const GUARDIAN_STALE_H = 25;
-function guardianAlert(last, now, alerted) {
-  if (!Number.isFinite(last)) return null;            // no log event yet: nothing to compare
-  const ageH = (now - last) / 36e5, key = new Date(last).toISOString();
-  if (ageH <= GUARDIAN_STALE_H || alerted === key) return null;
-  const when = new Date(last).toLocaleString('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' });
-  return { key, text: `⚠ **Task guardian hasn't run since ${when}** (${Math.round(ageH)} hours; it runs 9:23 AM and 10:23 PM). ` +
-    `Missed Claude tasks aren't being re-run until it's back. Command Center is already watching for this; you'll get one ` +
-    `message per outage, not one every 5 minutes.` };
-}
 // Pure: what to DM about the desktop PC (DESKTOP-R6DRIIT runs Bradley's local jobs from Windows Task Scheduler since
 // Dec 11, 2026: email autopilot, bills, idea watch, setup check…). Every 30 minutes it sets the repo variable
 // DESKTOP_HEARTBEAT to "<UTC ISO> | failed: <job names or none>". Returns { msgs, st } with the new state.
@@ -72,7 +61,7 @@ function desktopAlerts(hb, now, st, daytime) {
   if (failed) out.desktopFailed = failed; else delete out.desktopFailed;
   return { msgs, st: out };
 }
-if (require.main !== module) { module.exports = { guardianAlert, GUARDIAN_STALE_H, desktopAlerts }; return; }
+if (require.main !== module) { module.exports = { desktopAlerts }; return; }
 
 (async () => {
   if (!TOKEN || !CHANNEL) console.log('watchdog: Discord bot not configured – alerts fall back to calendar popups');
@@ -96,26 +85,8 @@ if (require.main !== module) { module.exports = { guardianAlert, GUARDIAN_STALE_
       console.log('watchdog: recovered', key);
     } else console.log(`watchdog: ${key} last run ${Math.round(age)} min ago`);
   }
-  // Who checks the task guardian: the Claude "Task guardian" (re-runs missed/failed Claude tasks; 9:23 AM and 10:23 PM
-  // Denver since Dec 11, 2026) stamps "LAST RUN:" on its silent "Personal: task guardian log" event every run. Command
-  // Center's daily status already flags a single missed run, so this DM is only the backstop: it goes out when the stamp
-  // is older than GUARDIAN_STALE_H (two runs missed in a row), and only once per stale stamp (it used to repeat every
-  // tick because its dedupe key changed by a few milliseconds each run).
-  if (process.argv.includes('--slate')) {
-    const cal = require('./gcal');
-    if (cal.ready && (!st.guardianCheckedAt || Date.now() - Date.parse(st.guardianCheckedAt) > 25 * 60e3)) {
-      st.guardianCheckedAt = new Date().toISOString(); delete st.guardianDue;
-      const ev = await cal.findByTitle('Personal: task guardian log', 'TASK-GUARDIAN', { back: 30, ahead: 1 }).catch(() => null);
-      const stamp = ev && (ev.description || '').match(/^LAST RUN:\s*(\S+)/m);
-      const last = stamp ? Date.parse(stamp[1]) : ev ? Date.parse(ev.updated) : NaN;
-      const alert = guardianAlert(last, Date.now(), st.guardianAlerted);
-      if (alert) {
-        await dm(st, alert.text);
-        st.guardianAlerted = alert.key;
-        console.log('watchdog: guardian stale');
-      } else console.log('watchdog: guardian last ran ' + (Number.isFinite(last) ? new Date(last).toISOString() : 'unknown'));
-    }
-  }
+  // (The Claude "Task guardian" check was retired on Dec 11, 2026: Bradley's recurring jobs now run locally from
+  // Windows Task Scheduler on the desktop, and the DESKTOP_HEARTBEAT check below covers them.)
   // Desktop PC heartbeat (see desktopAlerts): one DM when it stops, one when it's back, one per new set of failed jobs.
   if (process.argv.includes('--slate') && process.env.DESKTOP_HEARTBEAT) {
     const { msgs, st: next } = desktopAlerts(process.env.DESKTOP_HEARTBEAT, Date.now(), st, daytime);
