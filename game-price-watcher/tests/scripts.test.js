@@ -174,6 +174,25 @@ test('ticket commands: "target" changes or clears a watched game\'s target, keep
   } finally { fs.writeFileSync(W, orig); }
 });
 
+test('ticket commands: "watch … min 10" sets a per-game $ floor, kept on re-watch; "min 0" posts every move', () => {
+  const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+  const dir = path.join(__dirname, '..'), W = path.join(dir, 'wants.json'), orig = fs.readFileSync(W, 'utf8');
+  const run = text => { const r = spawnSync('node', ['commands.js', '--text', text], { cwd: dir, env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: '' } });
+    assert.ok([0, 3].includes(r.status), String(r.stderr)); return { out: String(r.stdout), c: JSON.parse(fs.readFileSync(W, 'utf8')) }; };
+  const x = new Date(Date.now() + 20 * 864e5), d = x.toLocaleDateString('en-CA', { timeZone: 'America/Denver' }), md = +d.slice(5, 7) + '/' + +d.slice(8);
+  const game = c => c.games.find(g => g.team === 'Seahawks' && g.date === d);
+  try {
+    const c0 = JSON.parse(orig); c0.games = [{ team: 'Seahawks', opponent: 'New York Giants', date: d, target: { all: 200 } }]; c0.muted = []; fs.writeFileSync(W, JSON.stringify(c0));
+    let r = run(`watch Seahawks ${md} min 10`);
+    assert.strictEqual(game(r.c).min, 10); assert.deepStrictEqual(game(r.c).target, { all: 200 }, 'the 10 is not a target');
+    assert.match(r.out, /ignoring moves under \$10\/ticket/); assert.match(r.out, /\(moves under \$10 ignored\)/);
+    r = run(`watch Seahawks ${md} lower 300`);
+    assert.strictEqual(game(r.c).min, 10, 're-watching keeps the floor'); assert.deepStrictEqual(game(r.c).target, { all: 200, lower: 300 });
+    r = run(`watch Seahawks ${md} min 0`);
+    assert.strictEqual(game(r.c).min, 0); assert.match(r.out, /on any move \(no \$ minimum\)/); assert.match(r.out, /every move posts/);
+  } finally { fs.writeFileSync(W, orig); }
+});
+
 test('DM commands: flexible "done" / "placed" wording, but ordinary chat stays a note', () => {
   const F = require('../forward');
   for (const t of ['ok done', 'I did it', 'yep, finished', 'done', '✅', 'all done'])
@@ -392,6 +411,58 @@ test('watch: a target already met on the first check alerts at once; no target, 
   assert.strictEqual(judge(t, 90, 80, 'd2').kind, 'update', 'then it follows the price like any alert');
   assert.strictEqual(judge({}, 90, 80, 'd1'), null);
   assert.strictEqual(judge({}, 70, null, 'd1'), null);
+});
+
+test('watch: a $ floor (default $5/ticket) quiets tiny moves on cheap seats, but reaching the target always alerts', () => {
+  const { judge, minMoveFor, CFG } = require('../watch');
+  const t = {};
+  assert.strictEqual(judge(t, 14, null, 'd1'), null, 'baseline');
+  assert.strictEqual(judge(t, 11, null, 'd2'), null, '21% but only $3: quiet');
+  assert.strictEqual(judge(t, 9, null, 'd3'), null, 'measured from the $11 low: $2, quiet');
+  assert.strictEqual(judge(t, 4, null, 'd4').why, '56% below the $9 low ($5 less)');
+  const c = {}; judge(c, 14, null, 'd1');
+  assert.strictEqual(judge(c, 9, null, 'd2').why, '36% below the $14 low ($5 less)', 'a $5 move clears the floor');
+  assert.strictEqual(judge({ first: 14, low: 14, alerted: null }, 11, null, 'd1', 0).kind, 'drop', 'min 0: the % alone decides');
+  // following an alert: 3% of $40 is $1.20, so the $5 floor is what matters
+  const f = { first: 60, low: 40, lowDate: 'd0', alerted: 40, sent: 40 };
+  assert.strictEqual(judge(f, 37, null, 'd1'), null, '$3 down: quiet');
+  assert.strictEqual(judge(f, 44, null, 'd1'), null, '+$4 (10%) up: quiet');
+  assert.strictEqual(judge(f, 35, null, 'd1').why, '⭐ new low – down $5 from $40');
+  assert.strictEqual(judge(f, 39, null, 'd1'), null, '+$4 from the $35 post: quiet');
+  assert.strictEqual(judge(f, 40, null, 'd1').why, '↑ up $5 from $35 – those seats are gone', '+$5 and 14%: told');
+  // expensive seats: the % is bigger than $5, so nothing changes for them
+  const e = { first: 300, low: 200, lowDate: 'd0', alerted: 200, sent: 200 };
+  assert.strictEqual(judge(e, 195, null, 'd1'), null, '$5 but 2.5%: quiet');
+  assert.strictEqual(judge(e, 194, null, 'd1').why, '⭐ new low – down $6 from $200');
+  // targets are never hidden by the floor (or the 3%)
+  assert.strictEqual(judge({}, 49, 50, 'd1', 20).why, 'at or under your $50 target', 'first check');
+  const n = {}; judge(n, 52, 50, 'd1', 20);
+  assert.strictEqual(judge(n, 50, 50, 'd2', 20).why, 'at or under your $50 target', '$2 move, floor $20: still told');
+  const a = { first: 90, low: 81, lowDate: 'd0', alerted: 81, sent: 81 };
+  assert.strictEqual(judge(a, 80, 80, 'd1', 10).why, '⭐ new low – down $1 from $81 – at or under your $80 target', 'already alerted at $81: crossing the $80 target still posts');
+  assert.strictEqual(judge(a, 79, 80, 'd1', 10), null, 'already under the target: back to the floor');
+  assert.strictEqual(judge(a, 83, 80, 'd1', 10).why, '↑ up $3 from $80 – those seats are gone, back over your $80 target', 'going back over the target is told too');
+  // which floor applies: the game's own "min", then wants.json minMove, then $5
+  const was = CFG.minMove;
+  try {
+    delete CFG.minMove; assert.strictEqual(minMoveFor({}), 5); assert.strictEqual(minMoveFor({ min: 0 }), 0); assert.strictEqual(minMoveFor({ min: 12 }), 12);
+    CFG.minMove = 8; assert.strictEqual(minMoveFor({}), 8); assert.strictEqual(minMoveFor(), 8); assert.strictEqual(minMoveFor({ min: 2 }), 2);
+  } finally { if (was === undefined) delete CFG.minMove; else CFG.minMove = was; }
+});
+
+test('watch lines: "| min $X" round-trips; old lines without it still parse; commands strip it before reading prices', () => {
+  const WL = require('../watchline'), C = require('../commands');
+  const d = 'Games to watch\nWATCH: 2099-11-20 Nuggets vs Phoenix Suns | all $80 | lower $150 | min $10\nWATCH: 2099-11-22 Broncos @ Las Vegas Raiders\n  watch: 2099-11-23 Avs vs Wild | min $0\nTICKET-WATCH';
+  const g = WL.parse(d);
+  assert.deepStrictEqual(g, [{ team: 'Nuggets', opponent: 'Phoenix Suns', date: '2099-11-20', target: { all: 80, lower: 150 }, min: 10 },
+    { team: 'Broncos', opponent: 'Las Vegas Raiders', date: '2099-11-22', target: undefined }, { team: 'Avs', opponent: 'Wild', date: '2099-11-23', target: undefined, min: 0 }]);
+  assert.deepStrictEqual(g.map(WL.line), ['WATCH: 2099-11-20 Nuggets vs Phoenix Suns | all $80 | lower $150 | min $10', 'WATCH: 2099-11-22 Broncos vs Las Vegas Raiders', 'WATCH: 2099-11-23 Avs vs Wild | min $0']);
+  assert.deepStrictEqual(WL.parse(g.map(WL.line).join('\n')), g, 'what commands.js writes, watch.js reads back the same');
+  assert.strictEqual(WL.parseMin('watch Broncos Dec 20 min 10'), 10); assert.strictEqual(WL.parseMin('min $15'), 15); assert.strictEqual(WL.parseMin('minimum move 8'), 8);
+  assert.strictEqual(WL.parseMin('watch Avs vs Minnesota Wild'), null, '"Minnesota" is not a min');
+  assert.deepStrictEqual(C.parseTargets('watch Avs vs Wild Dec 20 min $15 under 90'), { all: 90 }, 'the 15 is not a price');
+  assert.strictEqual(C.parseOpponent('watch Avs vs Wild min 15'), 'Wild');
+  assert.deepStrictEqual(C.targetAmounts('target Broncos 150 min 10'), { all: 150, lower: null });
 });
 
 // Gametime (the watcher's main price source): synthetic API replies, never real account or calendar data.
@@ -942,5 +1013,43 @@ test('watch.js end to end: follow-up posts skip the flip-flop, say what happened
     assert.strictEqual(run(11800), '', '$115 → $118: a small rise stays quiet');
     assert.strictEqual(run(11200), '', '$118 → $112: under 3% below the last post ($115) stays quiet');
     assert.match(run(9500), /⭐ new low – down \$20 from \$115/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('watch.js end to end: a game\'s own "min" floor quiets small moves; a failed Discord post is retried next check, not lost', () => {
+  const os = require('os'), { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-floor-'));
+  try {
+    const src = path.join(__dirname, '..');
+    fs.cpSync(src, dir, { recursive: true, filter: f => !/[\\/](state|charts|node_modules)$/.test(f) });
+    const day = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    const g = { team: 'Avs', opponent: 'Test Team', date: day(4), time: '19:00', gametimeId: 'gX', gametime: 'https://gametime.example/events/gX' };
+    const key = `${g.date} Avs vs Test Team`;
+    const cfg = JSON.parse(fs.readFileSync(path.join(src, 'wants.json'), 'utf8'));
+    fs.writeFileSync(path.join(dir, 'wants.json'), JSON.stringify({ ...cfg, games: [{ team: 'Avs', opponent: 'Test Team', date: g.date, min: 20 }] }));
+    fs.mkdirSync(path.join(dir, 'state'));
+    fs.writeFileSync(path.join(dir, 'state/games.json'), JSON.stringify({ updated: new Date().toISOString(), games: [g] }));
+    fs.writeFileSync(path.join(dir, 'state/elsewhere.json'), JSON.stringify({ at: new Date().toISOString(), vivid: {}, games: {} }));
+    fs.writeFileSync(path.join(dir, 'state/seen.json'), JSON.stringify({ _failNotified: '2026-01-01T00:00:00Z', [key]: { all: { first: 150, low: 100, lowDate: 'x', alerted: 100, sent: 100 }, lower: {} } }));
+    const gt = path.join(dir, 'gt.json'), posts = path.join(dir, 'posts.jsonl');
+    const run = (cents, status = 200) => {
+      fs.writeFileSync(gt, JSON.stringify({ gX: { listings: [{ price: { total: cents }, section: '330', row: '5', lots: [4] }] } })); fs.writeFileSync(posts, '');
+      const r = spawnSync(process.execPath, ['-r', path.join(dir, 'tests/fake-watch-env.js'), path.join(dir, 'watch.js')], { cwd: dir, encoding: 'utf8',
+        env: { ...process.env, FAKE_GT: gt, FAKE_POSTS: posts, DISCORD_WEBHOOK_URL: 'https://discord.example/hook', GCAL_SA_KEY: '', FAKE_DISCORD_STATUS: String(status), DISCORD_RETRY_MS: '1' } });
+      assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+      const p = fs.readFileSync(posts, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+      return { discord: p.filter(x => x.discord).map(x => x.discord).join('\n'), failed: p.filter(x => x.discordFailed).length, out: r.stdout, sent: JSON.parse(fs.readFileSync(path.join(dir, 'state/seen.json'), 'utf8'))[key].all.sent };
+    };
+    let r = run(11500);
+    assert.strictEqual(r.discord, '', '$100 → $115 is 15% but under this game\'s $20 floor');
+    r = run(12100);
+    assert.match(r.discord, /↑ up \$21 from \$100 – those seats are gone/); assert.strictEqual(r.sent, 121);
+    r = run(9500, 503);
+    assert.strictEqual(r.discord, ''); assert.strictEqual(r.failed, 4, 'the embed post and its plain-text fallback, each retried once, then give up for this check');
+    assert.match(r.out, /Discord price alert failed – will try again next check/); assert.match(r.out, /Discord posts that failed \(retried next check\): price alert/);
+    assert.strictEqual(r.sent, 121, 'not told, so not marked as sent');
+    r = run(9500);
+    assert.match(r.discord, /⭐ new low – down \$26 from \$121/, 'the next check tells it'); assert.strictEqual(r.sent, 95);
+    assert.strictEqual(run(9500).discord, '', 'and only once');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
