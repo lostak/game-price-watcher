@@ -35,6 +35,9 @@ With `GCAL_SA_KEY` + `GCAL_CALENDAR_ID` set (a Google service account the calend
 from the `TEAMS:` line of the silent **"Personal: life settings"** event (the app's Settings), games and targets from `WATCH:`
 lines on **"Personal: ticket watch"** (written by Discord commands and Pocket), keeps the **"Price watch: Broncos & Avs tickets
 (log)"** event current (read by the morning brief and Sunday reset), and creates "Personal: ticket drop – …" alert events.
+Calendar calls go through `gcal.js` + `net.js`, copied from powder-report (the canonical copy): Google 429/5xx and
+timeouts are retried, and an insert carries its own event id so a retry can never create the same event twice. To update
+them, copy both files again; `tests/gcal.test.js` checks every `gcal.*` function the scripts here call still exists.
 
 ## How it stays on schedule
 `tick.yml` is a self-chaining heartbeat: every ~5 minutes it reads Discord, starts the price check every 5 minutes
