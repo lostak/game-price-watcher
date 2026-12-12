@@ -272,24 +272,40 @@ async function gameEmbeds(browser, items, hist) {
   return items.map((it, i) => ({ text: it.text, name: chartName(it.g), png: pngs[i] && pngs[i].png }));
 }
 function saveCharts(embeds) { for (const x of embeds) if (x.png) { fs.mkdirSync('charts', { recursive: true }); fs.writeFileSync(path.join('charts', x.name), x.png); } }
-// After the first drop alert for a game/tier, it follows that price: a new message only when the price actually
-// moves (3%+ either way, so cents-level wobble is ignored), nothing while it holds steady.
-const FOLLOW = 0.03;
+// After the first drop alert for a game/tier, it follows that price without flip-flopping:
+//   down 3%+ from the last price posted → a post ("⭐ new low" when it's under every price seen),
+//   up 10%+ from the last price posted  → one post that those seats are gone (3%+ is enough when it goes back over the target),
+//   anything smaller (two listings trading places, cents-level wobble) → nothing.
+// A target already met on the very first check alerts at once (a price that's gone by the next check would never be told).
+const FOLLOW = 0.03, GONE = 0.10;
 function judge(tier, price, target, now) {
   // tier = state for this tier: { first, low, lowDate, alerted, sent }
-  const drop = (CFG.dropPct || 20) / 100;
-  if (!tier.first) { Object.assign(tier, { first: price, low: price, lowDate: now, alerted: null }); return null; }
+  const drop = (CFG.dropPct || 20) / 100, r = Math.round;
+  if (!tier.first) {
+    Object.assign(tier, { first: price, low: price, lowDate: now, alerted: null });
+    if (!(target && price <= target)) return null;                                  // the baseline, silently
+    tier.alerted = price; tier.sent = price;
+    return { kind: 'drop', why: `at or under your $${target} target` };
+  }
   const prevLow = tier.low;
   if (price < tier.low) { tier.low = price; tier.lowDate = now; }
   if (tier.alerted) {                                                               // already alerted: follow it
     const last = tier.sent || tier.alerted;
-    if (Math.abs(price - last) / last < FOLLOW) return null;                        // same price – stay quiet
-    tier.sent = price;
-    return { kind: 'update', why: `${price < last ? 'down' : 'up'} from $${Math.round(last)}${target && price <= target ? ` – at or under your $${target} target` : ''}` };
+    const tgt = target && price <= target ? ` – at or under your $${target} target` : '';
+    if (price <= last * (1 - FOLLOW)) {
+      tier.sent = price;
+      return { kind: 'update', dir: 'down', why: `${price < prevLow ? '⭐ new low – ' : '↓ '}down $${r(last - price)} from $${r(last)}${tgt}` };
+    }
+    const overTarget = target && last <= target && price > target;
+    if (price >= last * (1 + (overTarget ? FOLLOW : GONE))) {
+      tier.sent = price;
+      return { kind: 'update', dir: 'up', why: `↑ up $${r(price - last)} from $${r(last)} – those seats are gone${overTarget ? `, back over your $${target} target` : ''}` };
+    }
+    return null;                                                                    // small move or the same price – stay quiet
   }
   let why = null;
   if (target && price <= target) why = `at or under your $${target} target`;
-  else if (price <= prevLow * (1 - drop)) why = `${Math.round((1 - price / prevLow) * 100)}% below the $${Math.round(prevLow)} low`;
+  else if (price <= prevLow * (1 - drop)) why = `${r((1 - price / prevLow) * 100)}% below the $${r(prevLow)} low`;
   if (!why) return null;
   tier.alerted = price; tier.sent = price;
   return { kind: 'drop', why };
@@ -309,6 +325,7 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
   const seen = readJson(SEEN_FILE, {});
   const hist = readJson(HIST_FILE, {});
   for (const k of Object.keys(hist)) if (k.slice(0, 10) < localDate()) delete hist[k];   // games that are over
+  for (const k of Object.keys(seen)) if (/^\d{4}-\d{2}-\d{2} /.test(k) && k.slice(0, 10) < today) delete seen[k];   // finished games' prices and alert state
   let cache = readJson(GAMES_FILE, { updated: null, games: [] });
   const stale = FORCE_DISCOVER || !cache.updated || Date.now() - Date.parse(cache.updated) > 24 * 3600e3;
   const browser = await launch();
