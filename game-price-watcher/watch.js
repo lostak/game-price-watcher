@@ -16,9 +16,10 @@ const path = require('path');
 const Teams = require('./teams');   // every NBA/NFL/NHL team: manual watches can be any game, home or away
 const Mutes = require('./mutes');   // "stop Nuggets" / "stop all" silence the automatic games too
 const { findGame } = require('./gt');
+const { chunks } = require('./chunks');   // Discord's 2,000-character limit: split at line breaks
 const { renderCharts } = require('./charts');   // price-history PNGs attached to Discord posts
 const Elsewhere = require('./elsewhere');   // hourly "from" prices on TickPick/SeatGeek/Vivid (single tickets) for comparison + charts
-const { lowNote } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" from the game's own price history
+const { lowNote, trendNote, buyHint, gameHint } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9", "↓ $22 in 3 days" and a buy-or-wait hint from the game's own price history
 const gcal = require('./gcal');   // Bradley's calendar: TEAMS from "Personal: life settings", manual games from "Personal: ticket watch", log + alert events
 
 const DRY = process.argv.includes('--dry');
@@ -244,7 +245,8 @@ async function notify(text, embeds = []) {
   const discord = process.env.DISCORD_WEBHOOK_URL;
   if (!discord) throw new Error('DISCORD_WEBHOOK_URL not set');
   const post = async (url, body, name) => { if (!url) return; const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(name + ' post failed ' + r.status); };
-  const content = discordMd(text).slice(0, 1990);
+  const parts = chunks(discordMd(text)), content = parts.pop();   // a long board goes out as several messages, never cut off
+  for (const p of parts) await post(discord, { content: p }, 'Discord');
   if (!embeds.length) return post(discord, { content }, 'Discord');
   for (let i = 0; i < embeds.length; i += 10) {
     const batch = embeds.slice(i, i + 10), withImg = batch.filter(x => x.png), fd = new FormData();
@@ -252,7 +254,7 @@ async function notify(text, embeds = []) {
       attachments: withImg.map((x, j) => ({ id: j, filename: x.name })) }));
     withImg.forEach((x, j) => fd.append(`files[${j}]`, new Blob([x.png], { type: 'image/png' }), x.name));
     const r = await fetch(discord, { method: 'POST', body: fd });
-    if (!r.ok) { console.log('Discord embed post failed ' + r.status + ' ' + (await r.text()).slice(0, 200)); if (!i) await post(discord, { content: discordMd([text, ...embeds.map(x => x.text)].join('\n')).slice(0, 1990) }, 'Discord'); return; }
+    if (!r.ok) { console.log('Discord embed post failed ' + r.status + ' ' + (await r.text()).slice(0, 200)); if (!i) for (const p of chunks([content, ...embeds.map(x => discordMd(x.text))].join('\n'))) await post(discord, { content: p }, 'Discord'); return; }
   }
 }
 const gameKey = g => `${g.date} ${g.team} vs ${g.opponent}`;
@@ -400,8 +402,9 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
         block.push(`*${a.g.team} vs ${a.g.opponent} ${when} – ${money(a.val.price)}/ticket for ${QTY} (${money(a.val.price * QTY)}) ${a.tier === 'lower' ? 'lower bowl' : 'anywhere'} – sec ${a.val.section}${a.val.row ? ' row ' + a.val.row : ''} on ${a.val.site === 'tickpick' ? 'TickPick (all-in)' : a.val.site === 'gametime' ? 'Gametime (all-in)' : a.val.site}*`);
         block.push(a.val.url);
         if (ewLine(a.g)) block.push(ewLine(a.g));
-        const ln = lowNote(hist[gameKey(a.g)], a.tier === 'lower' ? 2 : 1, a.val.price);
-        block.push(`${a.why}${ln ? ' · ' + ln : ''}${a.other ? `; ${a.tier === 'lower' ? 'anywhere' : 'lower bowl'} ${money(a.other.price)} (${a.other.site} sec ${a.other.section})` : ''}`);
+        const ti = a.tier === 'lower' ? 2 : 1, ln = lowNote(hist[gameKey(a.g)], ti, a.val.price);
+        const hint = buyHint(hist[gameKey(a.g)], ti, a.val.price, { date: a.g.date, target: a.g.target && a.g.target[a.tier] });
+        block.push(`${a.why}${ln ? ' · ' + ln : ''}${hint && !/target/.test(hint) ? ' · 💡 ' + hint : ''}${a.other ? `; ${a.tier === 'lower' ? 'anywhere' : 'lower bowl'} ${money(a.other.price)} (${a.other.site} sec ${a.other.section})` : ''}`);
         if (asked(a.g)) mine.push({ g: a.g, text: block.join('\n') }); else lines.push(...block);
       }
       lines.push('Prices move – confirm before buying.');
@@ -440,12 +443,14 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
         const p = prev[key] || {};
         cur[key] = { all: l.all && l.all.price, lower: l.lower && l.lower.price };
         const note = (i, v) => { const n = v ? lowNote(hist[key], i, v.price) : ''; return !n ? '' : n.startsWith('⭐') ? ' ' + n : ' – ' + n; };
+        const trendTxt = (i, v) => { const t = v ? trendNote(hist[key], i, v.price) : ''; return t ? ' · ' + t : ''; };
+        const hint = gameHint(hist[key], l, { date: g.date, target: g.target });
         const anyTxt = l.all ? money(l.all.price) + ' anywhere (sec ' + l.all.section + ')' + arrow(l.all.price, p.all) + note(1, l.all) : 'n/a';
         const lowTxt = l.lower ? money(l.lower.price) + ' lower bowl (sec ' + l.lower.section + ')' + arrow(l.lower.price, p.lower) + note(2, l.lower) : 'lower bowl n/a';
         const tgtTxt = g.target ? [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(' / ') : '';
         const ewMin = Elsewhere.lowest(EW.games[key]);
-        if (asked(g)) mine.push({ g, text: [`*${niceDate(g.date)} ${g.team} vs ${g.opponent}*`, '🔵 ' + anyTxt, '🟠 ' + lowTxt, ewLine(g) && '🟢 ' + ewLine(g), tgtTxt && '🎯 target ' + tgtTxt].filter(Boolean).join('\n') });
-        else lines.push(`${niceDate(g.date)} ${g.team} vs ${g.opponent} – ${anyTxt} · ${lowTxt}${ewMin != null ? ' · 1 ticket elsewhere from ' + money(ewMin) : ''}${tgtTxt ? ' · target ' + tgtTxt : ''}`);
+        if (asked(g)) mine.push({ g, text: [`*${niceDate(g.date)} ${g.team} vs ${g.opponent}*`, '🔵 ' + anyTxt + trendTxt(1, l.all), '🟠 ' + lowTxt + trendTxt(2, l.lower), ewLine(g) && '🟢 ' + ewLine(g), tgtTxt && '🎯 target ' + tgtTxt, hint && '💡 ' + hint].filter(Boolean).join('\n') });
+        else lines.push(`${niceDate(g.date)} ${g.team} vs ${g.opponent} – ${anyTxt} · ${lowTxt}${ewMin != null ? ' · 1 ticket elsewhere from ' + money(ewMin) : ''}${tgtTxt ? ' · target ' + tgtTxt : ''}${hint ? ' · 💡 ' + hint : ''}`);
         if (l.all && (!bestAll || l.all.price < bestAll.price)) bestAll = { ...l.all, g };
         if (l.lower && (!bestLower || l.lower.price < bestLower.price)) bestLower = { ...l.lower, g };
       }
@@ -468,10 +473,12 @@ if (require.main !== module) { module.exports = { parseTickPick, parseSeatGeek, 
         const l = (seen[k] || {}).last || {}, h = hist[k] || [];
         const low = i => { const v = h.map(p => p[i]).filter(x => x != null); return v.length ? money(Math.min(...v)) : null; };
         const since = h.length ? new Date(h[0][0] * 1000).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' }) : null;
+        const tr = (i, v) => { const t = v ? trendNote(h, i, v.price) : ''; return t ? ' · ' + t : ''; }, hint = gameHint(h, l, { date: g.date, target: g.target });
         return { g, text: [`*${niceDate(g.date)} ${g.team} vs ${g.opponent}*`,
-          `🔵 ${l.all ? money(l.all.price) + ' anywhere' : 'anywhere n/a'}${low(1) ? ' · low ' + low(1) : ''}`,
-          `🟠 ${l.lower ? money(l.lower.price) + ' lower bowl' : 'lower bowl n/a'}${low(2) ? ' · low ' + low(2) : ''}`,
+          `🔵 ${l.all ? money(l.all.price) + ' anywhere' : 'anywhere n/a'}${low(1) ? ' · low ' + low(1) : ''}${tr(1, l.all)}`,
+          `🟠 ${l.lower ? money(l.lower.price) + ' lower bowl' : 'lower bowl n/a'}${low(2) ? ' · low ' + low(2) : ''}${tr(2, l.lower)}`,
           ewLine(g) && `🟢 ${ewLine(g)}${low(3) ? ' · low ' + low(3) : ''}`,
+          hint && '💡 ' + hint,
           since ? `since ${since}` : ''].filter(Boolean).join('\n') };
       });
       const embeds = await gameEmbeds(browser, items, hist);

@@ -28,6 +28,11 @@ in the next 14 days are watched automatically; a "watch" adds any other game or 
 `game-price-watcher/teams.js`; `gt.js` looks up a team's schedule (cached 6 hours in `state/teamgames.json`). Every morning at 7:15 a price report lists every upcoming game (anywhere / lower bowl, arrows vs yesterday).
 Each price on the report, in drop alerts and in `watch list` says where it sits in that game's own history: **⭐ lowest yet**,
 or the low and the day it was last seen (`$104 anywhere – low $98 Dec 9`), worked out by `game-price-watcher/lows.js` from `state/history.json`.
+The same history answers "buy now or wait?": the daily board, `watch list`, price graphs and drop alerts add a **💡 hint** when the
+numbers say something (`at your target – buy`, `near its low, 2 days left – good time to buy`, `falling, 9 days left – waiting may pay`,
+`rising off its low – don't wait long`, `30% over its $100 low – no rush`), and your watches and graphs show the 3-day trend
+(`↓ $22 in 3 days`, `steady for 3 days`). Hints only describe the game's own prices; they're not a forecast.
+Posts longer than Discord's 2,000 characters (a busy board, a long `watch list`) go out as several messages (`chunks.js`), never cut off.
 Secrets for this: `DISCORD_BOT_TOKEN`, `DISCORD_CHANNEL_ID` (the game-prices channel), `DISCORD_WEBHOOK_URL`.
 
 ## One source of truth: Bradley's Google Calendar

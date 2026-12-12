@@ -446,6 +446,66 @@ test('lows: "⭐ lowest yet" at a new low, else the low and the day it was seen;
   assert.strictEqual(lowNote(h, 1, null, { now }), '', 'no price today');
 });
 
+// "Buy now or wait?" – which way a price is heading over ~3 days, and one data-only hint per game.
+test('lows: trendNote compares with ~3 days ago (or the oldest reading a day+ old); steady under 3%', () => {
+  const { trendNote, trend } = require('../lows');
+  const at = s => Math.floor(Date.parse(s) / 1000), now = at('2026-12-11T20:00:00Z');
+  const h = [[at('2026-12-07T19:00:00Z'), 150, 260], [at('2026-12-08T19:00:00Z'), 120, 210], [at('2026-12-09T19:00:00Z'), 98, 200], [at('2026-12-11T19:00:00Z'), 104, 205]];
+  assert.deepStrictEqual(trend(h, 1, 104, { now }), { delta: -16, pct: -13, days: 3 }, 'the last reading at least 3 days old (Dec 8), not the oldest');
+  assert.strictEqual(trendNote(h, 1, 104, { now }), '↓ $16 in 3 days');
+  assert.strictEqual(trendNote(h, 2, 216.6, { now }), '↑ $7 in 3 days', 'rounds today\'s price: $217 is +3%');
+  assert.strictEqual(trendNote(h, 2, 212, { now }), 'steady for 3 days', '+1% is steady');
+  const young = [[now - 30 * 3600, 100, null], [now - 60, 90, null]];
+  assert.strictEqual(trendNote(young, 1, 90, { now }), '↓ $10 since yesterday', 'only a day of history: compares with the oldest');
+  assert.strictEqual(trendNote([[now - 5 * 3600, 100], [now - 60, 80]], 1, 80, { now }), '', 'under a day of history says nothing');
+  assert.strictEqual(trendNote([[now - 2 * 86400, 100, null]], 2, 100, { now }), '', 'no readings for that tier');
+  for (const bad of [undefined, null, [], [null, 'x', [1]]]) assert.strictEqual(trendNote(bad, 1, 100, { now }), '', 'odd history never throws');
+  assert.strictEqual(trendNote(h, 1, null, { now }), '');
+});
+
+test('lows: buyHint – target, near the low late, falling early, rising off the low, far over the low; quiet otherwise', () => {
+  const { buyHint, gameHint } = require('../lows');
+  const at = s => Math.floor(Date.parse(s) / 1000), now = at('2026-12-11T20:00:00Z');   // Dec 11 in Denver
+  const falling = [[at('2026-12-07T19:00:00Z'), 160, 300], [at('2026-12-08T19:00:00Z'), 140, 280], [at('2026-12-10T19:00:00Z'), 125, 260], [at('2026-12-11T19:00:00Z'), 120, 250]];
+  const hint = (pts, price, date, target) => buyHint(pts, 1, price, { now, date, target });
+  assert.strictEqual(hint(falling, 120, '2026-12-25', 130), 'at your target – buy');
+  assert.strictEqual(hint(falling, 120, '2026-12-25'), 'falling, 14 days left – waiting may pay');
+  assert.strictEqual(hint(falling, 120, '2026-12-13'), 'near its low, 2 days left – good time to buy', 'late in the game\'s run, the low wins');
+  assert.strictEqual(hint(falling, 120, '2026-12-12'), 'near its low, 1 day left – good time to buy');
+  assert.strictEqual(hint(falling, 120, '2026-12-11'), 'near its low, game day – good time to buy');
+  assert.strictEqual(hint(falling, 120, '2026-12-10'), '', 'game over: nothing');
+  const rising = [[at('2026-12-07T19:00:00Z'), 100], [at('2026-12-08T19:00:00Z'), 100], [at('2026-12-10T19:00:00Z'), 104], [at('2026-12-11T19:00:00Z'), 108]];
+  assert.strictEqual(hint(rising, 108, '2026-12-25'), 'rising off its low – don\'t wait long');
+  const spiked = [[at('2026-12-01T19:00:00Z'), 100], [at('2026-12-02T19:00:00Z'), 130], [at('2026-12-08T19:00:00Z'), 130], [at('2026-12-11T19:00:00Z'), 130]];
+  assert.strictEqual(hint(spiked, 130, '2026-12-25'), '30% over its $100 low – no rush');
+  assert.strictEqual(hint(spiked, 130, '2026-12-13'), '', 'over the low but close to the game: no rush claim');
+  const flat = [[at('2026-12-07T19:00:00Z'), 100], [at('2026-12-11T19:00:00Z'), 101]];
+  assert.strictEqual(hint(flat, 101, '2026-12-25'), '', 'nothing stands out');
+  assert.strictEqual(hint([[now - 3600, 200], [now - 60, 150]], 150, '2026-12-12'), '', 'under half a day of readings');
+  assert.strictEqual(hint(undefined, 150, '2026-12-12'), '');
+  assert.strictEqual(hint(falling, 120), 'falling – waiting may pay', 'no date: no days-left wording');
+  // whole game: anywhere by default; the lower bowl when only it has a target (or there's no anywhere price)
+  const last = { all: { price: 120 }, lower: { price: 250 } };
+  assert.strictEqual(gameHint(falling, last, { now, date: '2026-12-25' }), 'falling, 14 days left – waiting may pay');
+  assert.strictEqual(gameHint(falling, last, { now, date: '2026-12-25', target: { lower: 260 } }), 'lower bowl: at your target – buy');
+  assert.strictEqual(gameHint(falling, { lower: { price: 250 } }, { now, date: '2026-12-13' }), 'lower bowl: near its low, 2 days left – good time to buy');
+  assert.strictEqual(gameHint(falling, {}, { now, date: '2026-12-13' }), '');
+});
+
+test('chunks: long Discord posts split at line breaks under the 2,000-character cap, nothing lost', () => {
+  const { chunks } = require('../chunks');
+  assert.deepStrictEqual(chunks('short\npost'), ['short\npost']);
+  assert.deepStrictEqual(chunks(''), ['']);
+  const lines = Array.from({ length: 40 }, (_, i) => `Sat, Dec ${i % 28 + 1} Avs vs Team ${i} – $${100 + i} anywhere (sec 1${i}) · $${200 + i} lower bowl · 💡 falling, 9 days left – waiting may pay`);
+  const parts = chunks(lines.join('\n'));
+  assert.ok(parts.length > 1, 'split');
+  assert.ok(parts.every(p => p.length <= 1990), 'each part fits');
+  assert.strictEqual(parts.join('\n'), lines.join('\n'), 'every line kept, in order, none cut in half');
+  const big = chunks('x'.repeat(4500), 2000);
+  assert.deepStrictEqual(big.map(p => p.length), [2000, 2000, 500], 'one huge line is hard-cut');
+  assert.deepStrictEqual(chunks('a\nbb\ncc', 4), ['a\nbb', 'cc']);
+});
+
 test('ticket commands: "watch list" shows each price with its low, from synthetic state', () => {
   const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-list-'));
@@ -462,8 +522,31 @@ test('ticket commands: "watch list" shows each price with its low, from syntheti
     const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'commands.js'), '--text', 'watch list'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: '' } });
     assert.strictEqual(r.status, 0, r.stderr);
     assert.match(r.stdout, /Lakers vs Boston Celtics – \$180 anywhere \(low \$165 \w{3} \d+\) \/ \$260 lower \(⭐ lowest yet\) \(target \$150\)/);
-    assert.match(r.stdout, /Nuggets vs Phoenix Suns – \$72 anywhere \(⭐ lowest yet\)/);
+    assert.match(r.stdout, /Nuggets vs Phoenix Suns – \$72 anywhere \(⭐ lowest yet\) – 💡 near its low, 3 days left – good time to buy/, 'buy-or-wait hint');
+    assert.match(r.stdout, /\(target \$150\) – 💡 falling, 20 days left – waiting may pay/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('ticket commands: a long "watch list" reaches Discord in several messages, none over the cap, nothing cut off', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { spawn } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-long-')), got = [];
+  const server = http.createServer((req, res) => { let b = ''; req.on('data', d => b += d); req.on('end', () => { got.push(JSON.parse(b).content); res.end('{}'); }); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const day = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    const teams = ['Lakers', 'Celtics', 'Knicks', 'Bulls', 'Heat', 'Suns', 'Kings', 'Jazz', 'Magic', 'Hawks'];
+    const games = Array.from({ length: 30 }, (_, i) => ({ team: teams[i % 10], opponent: 'Synthetic Opponent Number ' + i, date: day(i + 1), target: { all: 90, lower: 150 } }));
+    fs.mkdirSync(path.join(dir, 'state'));
+    fs.writeFileSync(path.join(dir, 'wants.json'), JSON.stringify({ games }));
+    fs.writeFileSync(path.join(dir, 'state/games.json'), JSON.stringify({ games: [] }));
+    fs.writeFileSync(path.join(dir, 'state/seen.json'), JSON.stringify(Object.fromEntries(games.map(g => [`${g.date} ${g.team} vs ${g.opponent}`, { last: { all: { price: 120 }, lower: { price: 210 } } }]))));
+    const code = await new Promise(r => spawn(process.execPath, [path.join(__dirname, '..', 'commands.js'), '--text', 'watch list'], { cwd: dir, stdio: 'ignore',
+      env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: `http://127.0.0.1:${server.address().port}/hook` } }).on('exit', r));
+    assert.strictEqual(code, 0);
+    assert.ok(got.length > 1, `split into ${got.length} message(s)`);
+    assert.ok(got.every(c => c.length <= 1990));
+    for (const g of games) assert.ok(got.some(c => c.includes(`vs ${g.opponent} –`)), 'every game listed: ' + g.opponent);
+  } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('watchdog: Task guardian DM only after two missed runs, once per outage', () => {
