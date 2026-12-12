@@ -8,6 +8,7 @@
 const fs = require('fs');
 const gcal = require('./gcal');
 const info = require('./pickinfo');
+const { chunks, sendChunks } = require('./chunks');   // Discord's 2,000-character cap: split at line breaks, never cut off
 const STATE = 'state/picks.json', GENERAL = '1568311701701398641';
 const one = v => String(v || '').split(/\s+/).filter(Boolean)[0] || '';   // pasted secrets can carry a line break
 const DRY = process.argv.includes('--dry'), FORCE = process.argv.includes('--force');
@@ -75,20 +76,26 @@ async function dmBradley(text) {                      // private heads-up when t
   if (!TOKEN()) return;
   const owner = one(process.env.DISCORD_OWNER_ID) || (await dapi('GET', `/guilds/${(await dapi('GET', `/channels/${GENERAL}`)).guild_id}`)).owner_id;
   const dmId = (await dapi('POST', '/users/@me/channels', { recipient_id: owner })).id;
-  await dapi('POST', `/channels/${dmId}/messages`, { content: text.slice(0, 1990), allowed_mentions: { parse: [] } });
+  await sendChunks(text, c => dapi('POST', `/channels/${dmId}/messages`, { content: c, allowed_mentions: { parse: [] } }));
 }
 // Every way we have to post, in order; the first that works wins. (The webhook died on Nov 9–10 with "Invalid Webhook
 // Token" and the old code never fell back to the bot – so now the bot goes first and the webhook is only a backup.)
+// A long lineup goes out in parts (split at line breaks); if the bot dies part-way, the webhook carries on from the
+// part that failed, so nothing is posted twice and nothing is lost.
 async function post(text) {
-  const errs = [], body = { content: text.slice(0, 1990), allowed_mentions: { parse: [] } };
-  if (TOKEN()) try { await dapi('POST', `/channels/${GENERAL}/messages`, body); return { via: 'bot', errs }; } catch (e) { errs.push('bot: ' + e.message); }
-  const hook = one(process.env.DISCORD_WEBHOOK_PICKS);
+  const errs = [], parts = chunks(text), body = content => ({ content, allowed_mentions: { parse: [] } });
+  let i = 0;
+  if (TOKEN()) try { for (; i < parts.length; i++) await dapi('POST', `/channels/${GENERAL}/messages`, body(parts[i])); return { via: 'bot', errs }; } catch (e) { errs.push('bot: ' + e.message); }
+  const hook = one(process.env.DISCORD_WEBHOOK_PICKS), from = i;
   if (hook) try {
-    const r = await fetch(hook + (hook.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (r.ok) return { via: 'webhook', errs }; errs.push(`webhook: ${r.status} ${(await r.text()).slice(0, 160)}`);
+    for (; i < parts.length; i++) {
+      const r = await fetch(hook + (hook.includes('?') ? '&' : '?') + 'wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body(parts[i])) });
+      if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
+    }
+    return { via: from ? 'bot + webhook' : 'webhook', errs };
   } catch (e) { errs.push('webhook: ' + e.message); }
   if (!TOKEN() && !hook) errs.push('no DISCORD_BOT_TOKEN or DISCORD_WEBHOOK_PICKS secret');
-  return { via: null, errs };
+  return { via: i ? `partial (${i} of ${parts.length} parts)` : null, errs };
 }
 
 // Self-healing run (tick.yml, every 5 minutes from 6:30 AM until it's posted and confirmed, up to 1 PM):
@@ -97,7 +104,7 @@ async function post(text) {
 // - posted but not visible (or deleted) → post again next run
 // Bradley hears nothing while it's fixing itself. Only if it still isn't up at 10:45 AM does he get ONE DM saying what
 // was wrong and what was tried; when it then goes up, a ✅ follow-up. `--check` is kept as an alias of a normal run.
-module.exports = { build, pickLine, noMoney };
+module.exports = { build, pickLine, noMoney, post, dmBradley };
 if (require.main === module) (async () => {
   const today = gcal.todayLocal(), state = (() => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return {}; } })();
   const mine = state.day === today ? state : { day: today };     // today's working state (older days are dropped)
@@ -135,7 +142,9 @@ if (require.main === module) (async () => {
         const me = await dapi('GET', '/users/@me'), msgs = await dapi('GET', `/channels/${GENERAL}/messages?limit=50`);
         const m = msgs.find(x => x.author && x.author.id === me.id && /Picks of the day/i.test(x.content || '') && x.content.includes(label));
         if (!m) { console.log("Today's post isn't the bot's own message – can't edit it."); return; }
-        await dapi('PATCH', `/channels/${GENERAL}/messages/${m.id}`, { content: text.slice(0, 1990), allowed_mentions: { parse: [] } });
+        const [first, ...rest] = chunks(text);   // the first part replaces the old post; any overflow follows it
+        await dapi('PATCH', `/channels/${GENERAL}/messages/${m.id}`, { content: first, allowed_mentions: { parse: [] } });
+        for (const c of rest) await dapi('POST', `/channels/${GENERAL}/messages`, { content: c, allowed_mentions: { parse: [] } });
         console.log('Edited today\'s post.'); return;
       }
       if (!FORCE && await inChannel(label)) { console.log('Already in the channel.'); Object.assign(mine, { date: today, verified: today, posted: mine.posted || 'found in channel' }); save(); return; }

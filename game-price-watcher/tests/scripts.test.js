@@ -574,3 +574,146 @@ test('watchdog: desktop heartbeat DMs once when it stops, once when back, once p
   assert.deepEqual(desktopAlerts(hb(0.2, 'Email autopilot'), t, r.st, true).msgs, []);
   assert.ok(!desktopAlerts(hb(0.2), t, r.st, true).st.desktopFailed);              // fixed: cleared silently
 });
+
+// ---- long DMs and the picks lineup: split into parts (chunks.js), never cut off; synthetic text, Discord stubbed ----
+function stubFetch(fail = () => null) {
+  const calls = [], real = global.fetch;
+  global.fetch = async (url, opt = {}) => {
+    const body = opt.body ? JSON.parse(opt.body) : null, n = calls.length, bad = fail(url, n);
+    calls.push({ url: String(url), method: opt.method, body });
+    const text = bad ? JSON.stringify({ message: 'synthetic failure' }) : JSON.stringify({ id: String(9000 + n) });
+    return { ok: !bad, status: bad || 200, json: async () => JSON.parse(text), text: async () => text };
+  };
+  return { calls, restore: () => { global.fetch = real; } };
+}
+const longText = (n, tag) => Array.from({ length: n }, (_, i) => `${tag} line ${i} – synthetic reminder text that pads the message out to a realistic length`).join('\n');
+
+test('chunks: sendChunks sends every part in order and returns each reply', async () => {
+  const { sendChunks } = require('../chunks'), seen = [];
+  const out = await sendChunks('a\nbb\ncc', async (c, i) => { seen.push([i, c]); return i; }, 4);
+  assert.deepStrictEqual(seen, [[0, 'a\nbb'], [1, 'cc']]);
+  assert.deepStrictEqual(out, [0, 1]);
+});
+
+test('forward: a long DM reply and a long calendar alert go out in parts; "done" works on any part', async () => {
+  const F = require('../forward'), s = stubFetch();
+  try {
+    const text = longText(60, 'reply');
+    await F.reply('dm1', 'msg7', text);
+    assert.ok(s.calls.length > 1, 'split');
+    assert.ok(s.calls.every(c => c.body.content.length <= 1990));
+    assert.strictEqual(s.calls.map(c => c.body.content).join('\n'), text, 'nothing lost');
+    assert.strictEqual(s.calls[0].body.message_reference.message_id, 'msg7', 'first part replies to his message');
+    assert.ok(s.calls.slice(1).every(c => !c.body.message_reference), 'later parts are plain messages');
+    s.calls.length = 0;
+    const e = { id: 'evt1', summary: 'Personal: morning brief', description: longText(50, 'brief'), start: {} };
+    const st = { sent: {} };
+    await F.forwardAlert('dm1', e, st);
+    assert.ok(s.calls.length >= 2 && s.calls.length <= 4);
+    assert.match(s.calls[0].body.content, /^\*\*morning brief\*\*\nbrief line 0/);
+    assert.match(s.calls[s.calls.length - 1].body.content, /brief line 49 – synthetic/, 'the end arrives');
+    assert.ok(!s.calls.some(c => /more in My Life/.test(c.body.content)));
+    assert.strictEqual(Object.keys(st.sent).length, s.calls.length);
+    assert.ok(Object.values(st.sent).every(v => v === 'evt1'), 'every part maps to the event');
+    // a huge one stops at 4 parts and points to My Life
+    const huge = F.alertParts({ summary: 'Personal: huge', description: longText(400, 'x'), start: {} });
+    assert.strictEqual(huge.length, 4);
+    assert.match(huge[3], /… \(more in My Life\)$/);
+    assert.ok(huge.every(p => p.length <= 2000));
+  } finally { s.restore(); }
+});
+
+test('picks: a long lineup posts in parts; if the bot fails part-way the webhook carries on, nothing posted twice', async () => {
+  const P = require('../picks'), env = { ...process.env };
+  Object.assign(process.env, { DISCORD_BOT_TOKEN: 'synthetic', DISCORD_WEBHOOK_PICKS: 'https://hooks.example.test/picks', DISCORD_OWNER_ID: '42' });
+  const text = longText(50, 'pick');
+  let s = stubFetch();
+  try {
+    let r = await P.post(text);
+    assert.strictEqual(r.via, 'bot');
+    assert.ok(s.calls.length > 1 && s.calls.every(c => c.url.includes('/channels/') && c.body.content.length <= 1990));
+    assert.strictEqual(s.calls.map(c => c.body.content).join('\n'), text);
+    s.restore();
+    s = stubFetch((url, n) => (url.includes('discord.com') && n >= 1 ? 403 : null));   // bot posts part 1, then is refused
+    r = await P.post(text);
+    assert.strictEqual(r.via, 'bot + webhook');
+    assert.match(r.errs[0], /^bot: .*403/);
+    const sent = s.calls.filter((c, i) => i === 0 || c.url.includes('hooks.example.test')).map(c => c.body.content);
+    assert.strictEqual(sent.join('\n'), text, 'each part exactly once, in order');
+    s.restore();
+    s = stubFetch(() => 403);
+    r = await P.post('short lineup');
+    assert.strictEqual(r.via, null);
+    assert.strictEqual(r.errs.length, 2);
+    s.restore();
+    s = stubFetch();
+    await P.dmBradley(longText(40, 'dm'));
+    const dms = s.calls.filter(c => /\/messages$/.test(c.url));
+    assert.ok(dms.length > 1 && dms.every(c => c.body.content.length <= 1990), 'the heads-up DM is split too');
+  } finally { s.restore(); process.env = env; }
+});
+
+// ---- the board when a ticket source doesn't answer (readings.js) ----
+test('readings: a failed read keeps the last good prices with their age; "none listed" is not "couldn\'t read"', () => {
+  const R = require('../readings');
+  const at = '2026-12-12T13:40:00Z', later = '2026-12-12T14:45:00Z', now = Date.parse('2026-12-12T15:00:00Z');
+  const st = {};
+  R.record(st, { at, all: { price: 95, section: '112' }, lower: { price: 140, section: '104' } });
+  assert.deepStrictEqual(R.reading(st, { now }), { all: { price: 95, section: '112' }, lower: { price: 140, section: '104' }, at, status: 'ok' });
+  R.record(st, { at: later, answered: false, error: 'gametime: HTTP 503' });
+  const r = R.reading(st, { now });
+  assert.strictEqual(r.status, 'stale');
+  assert.strictEqual(r.all.price, 95, 'last good price kept');
+  assert.strictEqual(r.at, at);
+  assert.strictEqual(R.note(r, { now }), " _(as of 6:40 AM – source didn't answer)_");
+  assert.strictEqual(R.note(r, { now: Date.parse('2026-12-13T15:00:00Z') }), " _(as of Dec 12 6:40 AM – source didn't answer)_");
+  assert.strictEqual(R.reading(st, { now: Date.parse(at) + 49 * 3600e3 }).status, 'unread', 'too old to show');
+  R.record(st, { at: later, all: null, lower: null });                   // source answered: nothing for 4 together
+  assert.strictEqual(R.reading(st, { now }).status, 'none');
+  assert.strictEqual(R.note(R.reading(st, { now })), '');
+  const fresh = R.record({}, { at, answered: false, error: 'gametime: timeout' });
+  assert.strictEqual(R.reading(fresh, { now }).status, 'unread');
+  assert.match(R.note(R.reading(fresh, { now })), /couldn't read prices/);
+  assert.match(R.note(R.reading(R.record({}, { at, answered: false, error: 'no listing yet' }), { now })), /no ticket listing found yet/);
+  assert.strictEqual(R.reading({ last: { at, all: { price: 80 } } }, { now }).status, 'ok', 'older state without "good" still reads');
+  assert.strictEqual(R.reading(undefined).status, 'unread');
+  const old = { last: { at, all: { price: 80 }, lower: null } };          // state saved before this change: no "good" yet
+  R.record(old, { at: later, answered: false, error: 'gametime: HTTP 503' });
+  assert.deepStrictEqual([R.reading(old, { now }).status, R.reading(old, { now }).all.price], ['stale', 80], 'the old last reading counts as the last good one');
+});
+
+test('readings: board footer counts unread games; the morning board waits until noon while nothing could be read', () => {
+  const R = require('../readings');
+  const ok = { status: 'ok' }, none = { status: 'none' }, stale = { status: 'stale' }, unread = { status: 'unread' };
+  assert.strictEqual(R.footer([ok, none]), '');
+  assert.strictEqual(R.footer([ok, stale, unread]), "⚠️ 2 of 3 games couldn't be read this time – showing the last prices seen. The 5-minute checks keep trying.");
+  assert.strictEqual(R.footer([unread]), "⚠️ 1 of 1 game couldn't be read this time. The 5-minute checks keep trying.");
+  assert.strictEqual(R.holdDaily([stale, unread], 7), true, 'all down at 7 AM: wait for the next tick');
+  assert.strictEqual(R.holdDaily([stale, unread], 12), false, 'by noon it goes out with the last prices');
+  assert.strictEqual(R.holdDaily([stale, ok], 7), false, 'one game read is enough');
+  assert.strictEqual(R.holdDaily([none], 7), false, 'an empty answer is still an answer');
+  assert.strictEqual(R.holdDaily([], 7), false);
+});
+
+test('ticket commands: "watch list" shows the last good price and its age when the source was down', () => {
+  const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gpw-stale-'));
+  try {
+    const day = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+    const a = `${day(5)} Nuggets vs Phoenix Suns`, b = `${day(6)} Avalanche vs Dallas Stars`, c = `${day(7)} Broncos vs Las Vegas Raiders`;
+    const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
+    fs.mkdirSync(path.join(dir, 'state'));
+    fs.writeFileSync(path.join(dir, 'wants.json'), JSON.stringify({ games: [] }));
+    fs.writeFileSync(path.join(dir, 'state/games.json'), JSON.stringify({ games: [
+      { team: 'Nuggets', opponent: 'Phoenix Suns', date: day(5) }, { team: 'Avalanche', opponent: 'Dallas Stars', date: day(6) }, { team: 'Broncos', opponent: 'Las Vegas Raiders', date: day(7) }] }));
+    fs.writeFileSync(path.join(dir, 'state/seen.json'), JSON.stringify({
+      [a]: { last: { at: ago(0.1), all: null, lower: null, unread: true, error: 'gametime: HTTP 503' }, good: { at: ago(2), all: { price: 88 }, lower: { price: 150 } } },
+      [b]: { last: { at: ago(0.1), all: null, lower: null } },
+      [c]: { last: { at: ago(0.1), all: null, lower: null, unread: true, error: 'gametime: timeout' } } }));
+    const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'commands.js'), '--text', 'watch list'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GCAL_SA_KEY: '', DISCORD_WEBHOOK_URL: '' } });
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Nuggets vs Phoenix Suns – \$88 anywhere \/ \$150 lower _\(as of .+ – source didn't answer\)_/);
+    assert.match(r.stdout, /Avalanche vs Dallas Stars – none listed for 4 together/);
+    assert.match(r.stdout, /Broncos vs Las Vegas Raiders _\(couldn't read prices – will retry\)_/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
