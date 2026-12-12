@@ -24,7 +24,8 @@ const gcal = require('./gcal');   // when configured, WATCH: lines on the "Perso
 const Teams = require('./teams');   // every NBA/NFL/NHL team + Gametime slug
 const { findGame } = require('./gt');
 const Mutes = require('./mutes');
-const { lowNote } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" next to each price
+const { chunks } = require('./chunks');
+const { lowNote, gameHint } = require('./lows');   // "⭐ lowest yet" / "low $85 Dec 9" next to each price, and a buy-or-wait hint
 const TZ = 'America/Denver';
 const WANTS = 'wants.json', STATE = 'state/discord.json', GAMES = 'state/games.json', SEEN = 'state/seen.json';
 // secrets pasted from a clipboard can carry a line break or a second copy – keep the first word only
@@ -77,7 +78,7 @@ const HELP = ['🎟️ **Ticket watcher** – prices for 4 seats together, any N
   '• shared nicknames need a league or city: `NHL Kings`, `LA Kings`, `NFL Jets`',
   '• `target Broncos 150` · `target Seahawks Dec 13 lower 300` · `clear target Broncos`',
   '• `stop Nuggets Nov 20` · `stop Nuggets` · `stop all` · `resume Nuggets` · `resume all`',
-  '• `watch list` – what\'s watched, latest prices and targets · `report` – the full price board now',
+  '• `watch list` – what\'s watched, latest prices, targets and a 💡 buy-or-wait hint · `report` – the full price board now',
   '• `price graph Nuggets vs Suns` (or `graph Lakers`, `graph all`) – price-history sparklines',
   'Home games of your teams in the next 14 days are watched automatically. Checks run every 5 minutes, 5 AM–10 PM Denver.'].join('\n');
 const isHelp = t => /^(help|commands|what can (you|i) (do|say))\b|^\?$/i.test(String(t || '').trim());
@@ -92,7 +93,7 @@ async function discord(path, opts = {}) {
 }
 async function reply(text) {
   console.log('reply:', text);
-  if (hook) await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: text.slice(0, 1990) }) });
+  if (hook) for (const content of chunks(text)) await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });   // a long "watch list" goes out in parts, never cut off
 }
 const money = n => '$' + Math.round(n);
 
@@ -124,8 +125,9 @@ const money = n => '$' + Math.round(n);
   } else msgs = (await discord(`/channels/${channel}/messages?after=${st.last}&limit=50`)).reverse();
   let changed = false, report = false, graphs = false;
   const hist = readJson('state/history.json', {});
+  const hint = (g, k, l) => { const h = gameHint(hist[k], l, { date: g.date, target: g.target }); return h ? ' – 💡 ' + h : ''; };
   const describe = g => { const k = `${g.date} ${g.team} vs ${g.opponent}`, l = (seen[k] || {}).last || {}, ln = (i, v) => { const n = lowNote(hist[k], i, v.price); return n ? ` (${n})` : ''; };
-    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}`; };
+    return `${nice(g.date)} ${g.team} vs ${g.opponent}${l.all ? ' – ' + money(l.all.price) + ' anywhere' + ln(1, l.all) : ''}${l.lower ? ' / ' + money(l.lower.price) + ' lower' + ln(2, l.lower) : ''}${g.target ? ' (target ' + [g.target.all && money(g.target.all), g.target.lower && money(g.target.lower) + ' lower'].filter(Boolean).join(', ') + ')' : ''}${hint(g, k, l)}`; };
   for (const msg of msgs) {
     st.last = msg.id;
     // a /slash command: the Cloudflare helper answers Discord with "⏳ `<command>` …"; that reply carries the command text
