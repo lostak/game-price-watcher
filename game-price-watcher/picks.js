@@ -92,7 +92,7 @@ async function post(text) {
 }
 
 // Self-healing run (tick.yml, every 5 minutes from 6:30 AM until it's posted and confirmed, up to 1 PM):
-// - no slate yet → nothing to post; the Claude betting task retries itself at 7:13, 8:13, 9:13 and 10:13
+// - no slate yet → nothing to post; the Claude betting task runs at 6:13 and 7:13, and the Task guardian re-runs it at 9:23 if it's still missing
 // - slate there → lenient parse → strip anything personal/$ → post (bot, then webhook) → confirm it's visible
 // - posted but not visible (or deleted) → post again next run
 // Bradley hears nothing while it's fixing itself. Only if it still isn't up at 10:45 AM does he get ONE DM saying what
@@ -117,7 +117,7 @@ if (require.main === module) (async () => {
 
   let problem = null;
   const ev = (await gcal.search('betting slate', { back: 1, ahead: 1 })).find(e => (e.summary || '').includes('betting slate') && (e.summary || '').includes(label));
-  if (!ev) problem = `the Claude betting task hasn't written today's slate yet (it retries at 7:13, 8:13, 9:13 and 10:13)`;
+  if (!ev) problem = `the Claude betting task hasn't written today's slate yet (it retries at 7:13, and the Task guardian re-runs it at 9:23 if it's still missing)`;
   else {
     // sport + game time per pick, from today's picks-log lines (the betting task writes those right after the slate)
     const log = await gcal.findByTitle('Personal: picks log', 'PICKS-LOG', { back: 60, ahead: 1 }).catch(() => null);

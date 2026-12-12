@@ -58,7 +58,7 @@ if (require.main !== module) { module.exports = { personalItems }; return; }
   if (!cal.ready) { console.log('brief: calendar not configured'); return; }
   let st = {}; try { st = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
   const today = cal.todayLocal(), label = fmtD(localAt(12, 0));
-  // done for today – unless it went out without the picks and the slate has turned up since (the betting task retries until 10:13)
+  // done for today – unless it went out without the picks and the slate has turned up since (the betting task retries at 7:13; the Task guardian re-runs it at 9:23)
   if (st.date === today && !process.argv.includes('--force')) {
     if (!st.noSlate) { console.log('brief: already done today'); return; }
     const evs = await list(localAt(0, 0), localAt(0, 0, 1));

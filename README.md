@@ -14,7 +14,7 @@ game is within `daysAhead` (default 14 days), 5 AM–10 PM Denver; pauses itself
 - Tests: `cd game-price-watcher && node tests/run.js` (no install needed; uses synthetic API replies, never real account data).
 - `state/games.json` – cached home-game schedule (refreshed daily); `state/seen.json` – prices seen and alerts sent.
 - `rotations.js` (run by tick.yml): the nightly pool focus (5 PM) and ski workout (8 PM) events, moved off Claude.
-- `.github/workflows/notify.yml` – relay used by Claude's scheduled tasks to post to Discord. `forward.js` (run by tick.yml) DMs Bradley new "Personal:" calendar alerts on Discord and reads his replies: "done" (as a reply) checks an alert off, "placed all|parlay|<team>" marks today's picks placed, anything else becomes a "Claude: personal …" note for the Pocket processor.
+- `.github/workflows/notify.yml` – relay a Claude scheduled task can use to post to Discord (most tasks now write calendar events instead, which `forward.js` DMs). `forward.js` (run by tick.yml) DMs Bradley new "Personal:" calendar alerts on Discord and reads his replies: "done" (as a reply) checks an alert off, "placed all|parlay|<team>" marks today's picks placed, anything else becomes a "Claude: personal …" note for the Pocket processor.
 
 Secrets: `DISCORD_WEBHOOK_URL` (the game-prices channel webhook).
 Nothing is ever bought and nobody signs in.
@@ -51,3 +51,10 @@ Every check saves each game's cheapest anywhere / lower-bowl price to `state/his
 embed on drop alerts and the daily board (🔵 anywhere, 🟠 lower bowl); the automatic home games stay text-only. `price graph …`
 works for any tracked game: commands.js writes a request to `state/graph-requests/`, and the next price check posts the graphs and
 deletes the request. Charts are drawn by `charts.js` (SVG → PNG in the runner's Chrome).
+
+## How the pieces fit (Dec 2026)
+
+- **Claude scheduled tasks** (Command Center project): betting slate (6:13 and 7:13 AM), betting lesson (8:37 PM), App doctor, Task guardian (9:23 AM and 10:23 PM, re-runs missed tasks), daily status, Pocket processor (8:08 AM and 5:08 PM), price, show and ski checks. They write to Google Calendar; they don't post to Discord directly.
+- **Local jobs on the desktop PC** (Windows Task Scheduler, no Claude usage): email autopilot, bills and renewals, inbox cleanup, home and car upkeep, Sunday reset, downloads tidy, idea watch and the 7:47 AM setup check. The desktop sets the repo variable `DESKTOP_HEARTBEAT` every 30 minutes.
+- **This repo's tick** (every 5 minutes): forwards new "Personal:" calendar alerts to Discord (Life Bot), posts the picks lineup, writes the morning brief, and runs the watchdog. The watchdog sends one DM per outage of the golf or powder loops, the Task guardian (stamp older than 25 hours) or the desktop (no heartbeat for 3 hours, or a failed local job), and one more when it's back.
+

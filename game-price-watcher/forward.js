@@ -6,7 +6,7 @@
 // Two-way: Bradley's replies in that DM are read every 5 minutes too:
 //   reply "done" to a forwarded alert → that event is marked done (✅, DONE line, popup off)
 //   "placed all" / "placed parlay" / "placed oilers" → today's matching picks get placed: yes in the picks log
-//   anything else → a "Claude: personal <text>" calendar note, which the Pocket processor handles (hourly 8 AM–7 PM)
+//   anything else → a "Claude: personal <text>" calendar note, which the Pocket processor handles at its next run (8:08 AM and 5:08 PM since Dec 12, 2026)
 // Env: GCAL_SA_KEY, GCAL_CALENDAR_ID, DISCORD_BOT_TOKEN, DISCORD_CHANNEL_ID (any channel in the server, to find it),
 // optional DISCORD_OWNER_ID (else the server owner gets the DMs).
 'use strict';
@@ -92,7 +92,7 @@ async function handleReplies(st, dmId, owner) {
         const log = /ski workout/i.test(ev.summary) ? 'did ski workout' : /pool focus/i.test(ev.summary) ? 'practiced pool' : /betting lesson/i.test(ev.summary) ? 'did betting lesson' : null;
         const extra = text.replace(DONE, '').replace(/^[\s,.:-]+/, '');
         if (log) await cal.insert({ summary: `Claude: personal ${log}${extra ? ' – ' + extra.slice(0, 150) : ''}`, description: `From Bradley's Discord reply (${cal.nowLocal()}).`, when: new Date(), popup: null });
-        await reply(dmId, m.id, '✅ Checked off: ' + ev.summary.replace(/^Personal:\s*/i, '') + (log ? ' – logged for the rotation (within the hour).' : ''));
+        await reply(dmId, m.id, '✅ Checked off: ' + ev.summary.replace(/^Personal:\s*/i, '') + (log ? ' – logged for the rotation at the next check (8 AM or 5 PM).' : ''));
       } else if (PLACED(text)) {
         const log = await cal.findByTitle('Personal: picks log', 'PICKS-LOG', { back: 400, ahead: 30 });
         if (!log) { await reply(dmId, m.id, "I couldn't find the picks log."); continue; }
@@ -104,7 +104,7 @@ async function handleReplies(st, dmId, owner) {
         await reply(dmId, m.id, `💵 Marked placed (${r.day}): ${r.hit.join('; ')}. They count in YOUR BETS (your own record); the picks bankroll tracks every pick either way.`);
       } else {
         await cal.insert({ summary: 'Claude: personal ' + text.replace(/^personal[:\s]+/i, '').slice(0, 200), description: `${text}\n\nFrom Bradley's Discord DM to the bot (${cal.nowLocal()}).`, when: new Date(), popup: null });
-        await reply(dmId, m.id, '📝 Sent to Claude. The Pocket processor handles it within the hour (8 AM–7 PM).');
+        await reply(dmId, m.id, '📝 Sent to Claude. It gets filed at the next check (8 AM or 5 PM).');
       }
     } catch (e) { console.error('reply failed:', e.message); await reply(dmId, m.id, '⚠ That didn\'t work: ' + e.message.slice(0, 200)).catch(() => {}); }
   }
