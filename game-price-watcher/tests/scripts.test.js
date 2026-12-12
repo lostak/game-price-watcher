@@ -476,3 +476,18 @@ test('watchdog: Task guardian DM only after two missed runs, once per outage', (
   assert.equal(guardianAlert(last, last + 30 * 36e5, a.key), null);       // same stale stamp: no repeat every tick
   assert.equal(guardianAlert(NaN, Date.now(), undefined), null);
 });
+
+test('watchdog: desktop heartbeat DMs once when it stops, once when back, once per new failure', () => {
+  const { desktopAlerts } = require('../watchdog');
+  const t = Date.parse('2026-12-12T16:00:00Z');
+  const hb = (ago, failed = 'none') => `${new Date(t - ago * 36e5).toISOString()} | failed: ${failed}`;
+  assert.deepEqual(desktopAlerts('', t, {}, true).msgs, []);                       // not set up yet
+  assert.deepEqual(desktopAlerts(hb(0.5), t, {}, true).msgs, []);                   // healthy
+  let r = desktopAlerts(hb(4), t, {}, false); assert.deepEqual(r.msgs, []);         // stale at night: wait for daytime
+  r = desktopAlerts(hb(4), t, {}, true); assert.match(r.msgs[0], /Desktop jobs stopped/);
+  assert.deepEqual(desktopAlerts(hb(5), t, r.st, true).msgs, []);                   // no repeat every tick
+  r = desktopAlerts(hb(0.2), t, r.st, true); assert.match(r.msgs[0], /running again/); assert.ok(!r.st.desktopDown);
+  r = desktopAlerts(hb(0.2, 'Email autopilot'), t, r.st, true); assert.match(r.msgs[0], /Email autopilot/);
+  assert.deepEqual(desktopAlerts(hb(0.2, 'Email autopilot'), t, r.st, true).msgs, []);
+  assert.ok(!desktopAlerts(hb(0.2), t, r.st, true).st.desktopFailed);              // fixed: cleared silently
+});
