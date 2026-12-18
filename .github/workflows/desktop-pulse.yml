@@ -1,0 +1,21 @@
+name: Desktop PC offline alarm
+# Fails (and GitHub emails "Run failed") when the desktop PC hasn't checked in for 3+ hours. The desktop sets the repo
+# variable DESKTOP_PULSE every 30 minutes. Public repo: Actions minutes are free; no secrets used; the log shows the age only.
+on:
+  schedule:
+    - cron: '41 1,5,9,13,17,21 * * *'
+  workflow_dispatch:
+concurrency: { group: desktop-pulse, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  desktop-offline-check:
+    name: Desktop PC has checked in within 3 hours
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: game-price-watcher/pulse.js, sparse-checkout-cone-mode: false }
+      - name: Check the desktop's last check-in
+        env:
+          DESKTOP_PULSE: '${{ vars.DESKTOP_PULSE }}'
+        run: node game-price-watcher/pulse.js
